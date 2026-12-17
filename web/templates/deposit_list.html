@@ -2,106 +2,50 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}
-   Deposit List - NYONDO Hardware
-{% endblock %}
-   
-    {% block sidebar %}{% endblock %}
+{% block title %}Deposit Dashboard | Nyondo Hardware{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block sidenav %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/deposit_list.css' %}?v=4">{% endblock %}
 
-    {% block sidenav %}{% endblock %}
-
-    {% block extra_css %}
-      <link rel="stylesheet" href="{% static 'css/deposit_list.css' %}">
-    {% endblock %}
-
-    {% block content %}
-      
-    <div class="container">
-      <div class="page-header">
-        <h2> Deposit Dashboard</h2>
-        <p>
-           Manage customer deposits and track transactions
-        </p>
-      </div>
-
-     
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-header">
-            <i class="fas fa-coins"></i>
-          </div>
-          <div class="stat-value">{{ deposits.count|default:0 }}</div>
-          <div class="stat-label">Total Deposits</div>
-        </div>
-
-    
-        <div class="stat-card">
-          <div class="stat-header">
-            <i class="fas fa-chart-line"></i>
-          </div>
-          <div class="stat-value">UGX {{ total_amount|default:0 |intcomma }}</div>
-          <div class="stat-label">Total Amount</div>
-        </div>
-
-    
-        <div class="stat-card">
-          <div class="stat-header">
-            <i class="fas fa-users"></i>
-          </div>
-          <div class="stat-value">{{ customer_count|default:0 }}</div>
-          <div class="stat-label">Active Customers</div>
-        </div>
-      </div>
-
-      <div class="table-wrapper">
-        <table class="deposit-table">
-          <thead>
-            <tr>
-              <th> Customer</th>
-              <th> Amount</th>
-              <th> Method</th>
-              <th> Date</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for deposit in deposits %}
-            <tr>
-              <td>
-                <strong>{{ deposit.customer_name }}</strong>
-              </td>
-              <td class="amount-value">UGX {{ deposit.amount|intcomma }}</td>
-              <td>
-                <span class="badge-method">
-                  <i class="fas fa-{% if 'cash' in deposit.payment_method|lower %}money-bill{% elif 'mobile' in deposit.payment_method|lower %}mobile-alt{% elif 'bank' in deposit.payment_method|lower %}university{% else %}receipt{% endif %}"></i>
-                  {{ deposit.payment_method }}
-                </span>
-              </td>
-              <td>
-                 {{ deposit.date|date:"Y-m-d" }}
-              </td>
-              <td class="action-buttons">
-                
-                <a href="{% url 'edit_deposit' deposit.id %}" class="btn-sm btn-warning">
-                  <i class="fas fa-edit"></i> Edit
-                </a>
-                <a href="{% url 'deposit_receipt' deposit.id %}" class="btn-sm btn-warning">
-                   Receipt
-                </a>
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="6" class="empty-state">
-                <i class="fas fa-money-bill-alt"></i>
-                <p>No deposits found</p>
-  
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+{% block content %}
+<main class="deposit-dashboard">
+  <header class="deposit-page-header">
+    <div>
+      <p class="deposit-eyebrow">PAYMENTS</p>
+      <h1>Deposit <span>Dashboard</span></h1>
+      <p class="deposit-subtitle">Manage customer deposits and track transactions.</p>
     </div>
-    {% endblock %}
- 
+  </header>
+
+  {% if messages %}<div class="deposit-notices" aria-live="polite">{% for message in messages %}<div class="deposit-notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+
+  <section class="deposit-stats" aria-label="Deposit summary">
+    <article class="deposit-stat-card"><span class="deposit-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v5c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 10v5c0 1.7 3.6 3 8 3 1.2 0 2.3-.1 3.3-.3M4 15v4c0 1.7 3.6 3 8 3 1.3 0 2.5-.2 3.6-.4"/><path d="M18 15v6m-3-3h6"/></svg></span><div><p class="deposit-stat-label">Total Deposits</p><strong class="deposit-stat-value">{{ deposit_count|intcomma }}</strong><span class="deposit-stat-note">Recorded transactions</span></div></article>
+    <article class="deposit-stat-card"><span class="deposit-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/><path d="M17 6h4v4"/></svg></span><div><p class="deposit-stat-label">Total Amount</p><strong class="deposit-stat-value">UGX {{ total_amount|floatformat:2|intcomma }}</strong><span class="deposit-stat-note">Across matching deposits</span></div></article>
+    <article class="deposit-stat-card"><span class="deposit-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><p class="deposit-stat-label">Active Customers</p><strong class="deposit-stat-value">{{ customer_count|intcomma }}</strong><span class="deposit-stat-note">Customers with deposits</span></div></article>
+  </section>
+
+  <section class="deposit-records-card" aria-labelledby="deposit-records-title">
+    <div class="deposit-records-heading"><div><p class="deposit-eyebrow">TRANSACTION HISTORY</p><h2 id="deposit-records-title">Customer deposits</h2><p>Search and filter recorded deposit transactions.</p></div><span class="deposit-record-count">{{ result_count|intcomma }} records</span></div>
+    <form class="deposit-filter-form" method="get" action="{% url 'deposit_list' %}">
+      <label class="deposit-search"><span class="visually-hidden">Search by customer name</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" value="{{ query }}" placeholder="Search customer name..."></label>
+      <label><span class="visually-hidden">Payment method</span><select name="method"><option value="">All payment methods</option>{% for value,label in payment_methods %}<option value="{{ value }}" {% if selected_method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="date-filter"><span class="filter-caption">From</span><input type="date" name="date_from" value="{{ date_from }}" aria-label="From date"></label>
+      <label class="date-filter"><span class="filter-caption">To</span><input type="date" name="date_to" value="{{ date_to }}" aria-label="To date"></label>
+      <button class="deposit-filter-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
+      {% if query or selected_method or date_from or date_to %}<a class="deposit-clear-button" href="{% url 'deposit_list' %}">Clear filters</a>{% endif %}
+    </form>
+
+    <div class="deposit-table-scroll"><table class="deposit-table"><thead><tr><th scope="col">Customer</th><th scope="col">Amount (UGX)</th><th scope="col">Payment Method</th><th scope="col">Date</th><th scope="col">Actions</th></tr></thead><tbody>
+      {% for deposit in deposits %}<tr>
+        <td><span class="customer-name">{{ deposit.customer_name.name }}</span></td>
+        <td class="deposit-amount">UGX {{ deposit.amount|floatformat:2|intcomma }}</td>
+        <td><span class="payment-method-badge method-{{ deposit.payment_method }}">{{ deposit.get_payment_method_display }}</span></td>
+        <td class="deposit-date">{{ deposit.date|date:"d M Y, H:i" }}</td>
+        <td><div class="deposit-actions"><a class="deposit-action edit-action" href="{% url 'edit_deposit' deposit.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>Edit</a><a class="deposit-action receipt-action" href="{% url 'deposit_receipt' deposit.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Receipt</a></div></td>
+      </tr>{% empty %}<tr><td class="deposit-empty" colspan="5"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span><strong>No deposits found</strong><span>Try changing or clearing your filters.</span></td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</main>
+
+{% endblock %}

@@ -36,6 +36,17 @@
             display: inline-block;
         }
 
+        .payment-history-message {
+            margin: 0 0 18px;
+            padding: 13px 16px;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            background: #f0fdf4;
+            color: #166534;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
     
         .summary-bar {
             background: white;
@@ -265,4 +276,3 @@
         transform: translateY(-2px);
         box-shadow: 0 5px 15px rgba(255, 140, 0, 0.3);
       }
-    

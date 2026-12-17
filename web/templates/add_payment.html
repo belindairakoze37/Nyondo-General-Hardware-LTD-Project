@@ -1,95 +1,126 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
+{% load static humanize %}
 
-{% load static %}
-
-{% block title %}
-     Add Payment | Dashboard
-{% endblock %}
-
+{% block title %}Record Customer Payment | Nyondo Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
-
-
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/add_payment.css' %}">
+    <link rel="stylesheet" href="{% static 'css/add_payment.css' %}?v=4">
 {% endblock %}
-   
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}
+
 {% block content %}
-
-<div class="payment-container">
-    <div class="payment-card">
-        <div class="card-header">
-            <h1>Add Payment</h1>
+<main class="payment-page">
+    <header class="payment-hero">
+        <div class="payment-hero-content">
+            <nav class="payment-breadcrumb" aria-label="Breadcrumb">
+                <a href="{% url 'credit_list' %}">Credit Customers</a>
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                <span aria-current="page">Add Payment</span>
+            </nav>
+            <div class="payment-hero-copy">
+                <p class="payment-eyebrow">CUSTOMER ACCOUNTS</p>
+                <h1>Record Customer <span>Payment</span></h1>
+                <p>Record and manage customer payments accurately.</p>
+            </div>
+            <div class="hero-mark" aria-hidden="true">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
         </div>
+    </header>
 
-        <div class="card-content">
-            <form method="POST">
+    {% for message in messages %}
+        <div class="payment-message payment-message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+    {% endfor %}
+
+    <section class="sale-information panel" aria-labelledby="sale-information-title">
+        <div class="section-heading">
+            <span class="section-icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M7 15h3"/></svg></span>
+            <div><h2 id="sale-information-title">Sale information</h2><p>Confirm the account before recording its payment.</p></div>
+        </div>
+        <div class="sale-info-grid is-empty" id="sale-info" aria-live="polite">
+            <div class="sale-info-empty" id="sale-info-empty">Choose an outstanding sale to view its details.</div>
+            <div class="sale-info-item"><span>Sale reference</span><strong id="info-sale">â€”</strong></div>
+            <div class="sale-info-item"><span>Customer</span><strong id="info-customer">â€”</strong><small id="info-contact"></small></div>
+            <div class="sale-info-item"><span>Product</span><strong id="info-product">â€”</strong></div>
+            <div class="sale-info-item"><span>Sale date</span><strong id="info-date">â€”</strong></div>
+            <div class="sale-info-item"><span>Due date</span><strong id="info-due">â€”</strong></div>
+            <div class="sale-info-item"><span>Original amount</span><strong id="info-total">UGX 0.00</strong></div>
+            <div class="sale-info-item"><span>Previously paid</span><strong id="info-paid">UGX 0.00</strong></div>
+            <div class="sale-info-item sale-info-balance"><span>Outstanding balance</span><strong id="info-balance">UGX 0.00</strong></div>
+        </div>
+    </section>
+
+    <div class="payment-layout">
+        <section class="payment-form-panel panel" aria-labelledby="payment-form-title">
+            <div class="section-heading">
+                <span class="section-icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg></span>
+                <div><h2 id="payment-form-title">Payment details</h2><p>Enter the amount and choose how it was received.</p></div>
+            </div>
+            <form method="post" action="{% url 'add_payment' %}{% if selected_sale_id %}?sale={{ selected_sale_id|urlencode }}{% endif %}" id="payment-form" novalidate>
                 {% csrf_token %}
-
-                <div class="form-group">
-                    <label> Select Sale</label>
-                    <select name="sale" required>
-                        <option value="" disabled selected>— Choose a sale transaction —</option>
+                <div class="field-group">
+                    <label for="payment-sale">Select sale <span aria-hidden="true">*</span></label>
+                    <select id="payment-sale" name="sale" required data-selected="{{ selected_sale_id }}">
+                        <option value="">Choose an outstanding sale</option>
                         {% for sale in sales %}
-                        <option value="{{ sale.id }}">
-                            {{ sale.customer.name }} — {{ sale.product.product_name }} — Balance Due: UGX {{ sale.balance_due|floatformat:2 }}
-                        </option>
+                            <option value="{{ sale.id }}"
+                                data-customer="{{ sale.customer.name|default:'Walk-in Customer' }}"
+                                data-contact="{{ sale.customer.contact|default:'' }}"
+                                data-product="{{ sale.product.product_name }}"
+                                data-date="{{ sale.sale_date|date:'d M Y' }}"
+                                data-due="{% if sale.due_date %}{{ sale.due_date|date:'d M Y' }}{% else %}Not set{% endif %}"
+                                data-total="{{ sale.final_total }}"
+                                data-paid="{{ sale.amount_paid }}"
+                                data-balance="{{ sale.balance_due }}"
+                                {% if selected_sale_id|stringformat:'s' == sale.id|stringformat:'s' %}selected{% endif %}>
+                                #{{ sale.id }} Â· {{ sale.customer.name|default:'Walk-in Customer' }} Â· {{ sale.product.product_name }} Â· Due UGX {{ sale.balance_due|floatformat:2|intcomma }}
+                            </option>
                         {% endfor %}
                     </select>
-                    <div class="helper-text">
-                        <span>🔍</span> Only sales with outstanding balance are shown
+                    <p class="field-help">Only sales with an outstanding balance are available.</p>
+                </div>
+                <div class="form-row">
+                    <div class="field-group">
+                        <label for="payment-amount">Amount to pay <span class="label-unit">(UGX)</span> <span aria-hidden="true">*</span></label>
+                        <div class="amount-control"><span aria-hidden="true">UGX</span><input id="payment-amount" type="number" name="amount" value="{{ amount_value|default:'' }}" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-describedby="amount-help amount-error"></div>
+                        <p class="field-help" id="amount-help">Maximum payment: <strong id="maximum-amount">Select a sale</strong></p>
+                        <p class="field-error" id="amount-error" role="alert" hidden></p>
+                    </div>
+                    <div class="field-group">
+                        <label for="payment-method">Payment method <span aria-hidden="true">*</span></label>
+                        <select id="payment-method" name="method" required>
+                            <option value="cash"{% if method_value == 'cash' or not method_value %} selected{% endif %}>Cash</option>
+                            <option value="mobile_money"{% if method_value == 'mobile_money' %} selected{% endif %}>Mobile Money</option>
+                            <option value="bank_transfer"{% if method_value == 'bank_transfer' %} selected{% endif %}>Bank Transfer</option>
+                        </select>
+                        <p class="field-help">Choose the method used for this payment.</p>
                     </div>
                 </div>
-
-            
-                <div class="form-group">
-                    <label> Amount Paid</label>
-                    <div class="amount-input-wrapper">
-                        <span class="currency-symbol"></span>
-                        <input type="number" step="0.01" name="amount" placeholder="UGX 0.00" required min="0.01">
-                    </div>
-                    <div class="helper-text">
-                        <span>⚠️</span> Amount cannot exceed the outstanding balance
-                    </div>
-                </div>
-
-                
-                <div class="form-group">
-                    <label> Payment Method</label>
-                    <select name="method">
-                        <option value="Cash"> Cash</option>
-                        <option value="Mobile Money"> Mobile Money</option>
-                        <option value="Bank"> Bank Transfer</option>
-                        <option value="Cheque"> Cheque</option>
-                        <option value="Credit"> Credit Card</option>
-                    </select>
-                </div>
-
-                <hr>
-
-            
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
-                         Save Payment
+                    <button class="save-payment" type="submit" id="save-payment">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Save Payment</span>
                     </button>
-                    <a href="{% url 'credit_list' %}" class="btn btn-secondary">
-                        ← Cancel & Back
-                    </a>
+                    <a class="cancel-payment" href="{% url 'credit_list' %}">Cancel &amp; Back</a>
                 </div>
-
-                <div class="info-note">
-                    Recording a payment will automatically update the sale's balance due. 
-                    Once the balance reaches zero, the sale status will change to "Paid".
-                </div>
+                <p class="form-footnote">Your payment is saved to the sale account and appears in payment history.</p>
             </form>
-        </div>
-    </div>
+        </section>
 
-    <!-- footer note matching design language -->
-    <div style="margin-top: 20px; text-align: center; font-size: 0.7rem; color: #6b7c8f;">
-        All payments are securely recorded • Receipt will be generated automatically
+        <aside class="payment-summary panel" aria-labelledby="summary-title" aria-live="polite">
+            <div class="summary-heading"><span class="section-icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/></svg></span><div><h2 id="summary-title">Payment summary</h2><p>Preview before saving</p></div></div>
+            <div class="summary-content is-empty">
+                <p class="summary-empty" id="summary-empty">Select a sale to see its payment breakdown.</p>
+                <div class="summary-row"><span>Original sale amount</span><strong id="summary-total">UGX 0.00</strong></div>
+                <div class="summary-row"><span>Previously paid</span><strong id="summary-paid">UGX 0.00</strong></div>
+                <div class="summary-row summary-outstanding"><span>Outstanding balance</span><strong id="summary-balance">UGX 0.00</strong></div>
+                <div class="summary-row"><span>Amount being paid</span><strong id="summary-amount">UGX 0.00</strong></div>
+                <div class="summary-row summary-remaining"><span>Remaining balance</span><strong id="summary-remaining">UGX 0.00</strong></div>
+                <div class="payment-state" id="payment-state" role="status">Choose a sale and enter an amount.</div>
+            </div>
+            <div class="summary-note"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><p>Recording a payment updates the sale balance. A zero balance marks the sale as paid.</p></div>
+        </aside>
     </div>
-</div>
+</main>
+<script src="{% static 'js/add_payment.js' %}?v=1" defer></script>
 {% endblock %}

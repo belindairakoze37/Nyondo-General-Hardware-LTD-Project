@@ -21,6 +21,10 @@
 <div class="container">
 
     <h1>Payment History</h1>
+
+    {% for message in messages %}
+        <div class="payment-history-message payment-history-message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+    {% endfor %}
     
     <div class="summary-bar">
         <div class="summary-item">

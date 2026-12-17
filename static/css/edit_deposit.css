@@ -1,134 +1,15 @@
-
-body {
-    background-color: #f4f6f9;
-    font-family: Arial, sans-serif;
-}
-
-
-.main-content {
-    margin-left: 270px;
-    padding: 30px;
-    width: 60%;
-    
-}
-
-
-.card {
-    background: white;
-    border-radius: 12px;
-    border: none;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-}
-
-
-.card.p-4 {
-    padding: 30px !important;
-}
-
-
-h2 {
-    color: #1a5d3c;
-    font-size: 28px;
-    font-weight: 600;
-    margin-bottom: 25px;
-    padding-bottom: 10px;
-    border-bottom: 3px solid #2ecc71;
-    display: inline-block;
-}
-.form-label {
-    font-weight: 600;
-    color: #333;
-    margin-bottom: 8px;
-    display: block;
-    font-size: 14px;
-}
-
-
-.form-control,
-.form-select {
-    width: 90%;
-    padding: 10px 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 14px;
-    transition: all 0.2s;
-}
-
-
-.form-control:focus,
-.form-select:focus {
-    border-color: #2ecc71;
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1);
-}
-
-.mb-3 {
-    margin-bottom: 20px;
-}
-
-.btn-primary {
-    background-color: #2ecc71;
-    border: none;
-    padding: 12px 30px;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    color: white;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-
-.btn-primary:hover {
-    background-color: #27ae60;
-}
-
-
-.form-select option {
-    padding: 10px;
-}
-
-
-.form-select option:checked {
-    background-color: #d5f5e3;
-    color: #1a5d3c;
-}
-
-
-@media (max-width: 992px) {
-    .main-content {
-        margin-left: 0;
-        padding: 20px;
-    }
-}
-
-
-@media (max-width: 768px) {
-    .card.p-4 {
-        padding: 20px !important;
-    }
-    
-    h2 {
-        font-size: 24px;
-    }
-    
-    .btn-primary {
-        width: 100%;
-    }
-}
-
-
-.card:hover {
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-}
-
-
-input[type="number"] {
-    font-weight: 500;
-}
-
-
-.form-control:disabled {
-    background-color: #f5f5f5;
-    cursor: not-allowed;
-}
+:root{--edit-deposit-navy:#191a2e;--edit-deposit-accent:#ff9100;--edit-deposit-gold:#ffd100;--edit-deposit-ink:#1a1a2e;--edit-deposit-muted:#475569;--edit-deposit-border:#e5e7eb;--edit-deposit-bg:#f0f2f5}
+body:has(.edit-deposit-page){display:block!important;min-height:100vh!important;background:var(--edit-deposit-bg)!important;color:var(--edit-deposit-ink);font-family:Inter,Arial,sans-serif}
+body:has(.edit-deposit-page)>.sidebar{position:fixed!important;inset:0 auto 0 0!important;width:280px!important;height:100vh!important}
+body:has(.edit-deposit-page)>.page-content{position:relative!important;left:280px!important;box-sizing:border-box!important;width:calc(100% - 280px)!important;min-height:calc(100vh - 72px);height:auto!important;margin:0!important;padding:28px 32px 38px!important;overflow:visible!important}
+.edit-deposit-page{display:grid;gap:20px;width:100%;max-width:1450px;margin:0 auto}
+.edit-deposit-header{padding:27px 30px;border-radius:18px;background:#fff;box-shadow:0 4px 18px rgba(26,26,46,.07)}.edit-deposit-eyebrow{margin:0 0 8px;color:#a85c00;font-size:12px;font-weight:800;letter-spacing:.15em}.edit-deposit-header h1{margin:0;color:var(--edit-deposit-ink);font-size:32px;line-height:1.2}.edit-deposit-header h1 span{color:#b85c00}.edit-deposit-header>p:last-child{margin:8px 0 0;color:var(--edit-deposit-muted);font-size:16px;line-height:1.5}
+.edit-deposit-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,.9fr);align-items:start;gap:20px}.edit-deposit-form-card{min-width:0;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 4px 18px rgba(26,26,46,.07)}.edit-deposit-card-heading{display:flex;align-items:center;gap:13px;padding:20px 25px;border-bottom:1px solid #eceef3}.edit-deposit-heading-icon,.balance-card-heading>span{display:grid;flex:none;width:46px;height:46px;place-items:center;border-radius:14px;background:#fff3ca;color:#9a5a00}.edit-deposit-heading-icon svg,.balance-card-heading svg,.deposit-submit-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.edit-deposit-card-heading h2{margin:0;color:var(--edit-deposit-ink);font-size:19px;line-height:1.35}.edit-deposit-card-heading p{margin:4px 0 0;color:var(--edit-deposit-muted);font-size:14px;line-height:1.45}
+.edit-deposit-form{display:grid;gap:20px;padding:25px}.deposit-field{display:flex;min-width:0;flex-direction:column;gap:8px}.deposit-field>label{color:var(--edit-deposit-ink);font-size:14px;font-weight:650}.deposit-field>label span{color:#b42318}.deposit-field small{color:#64748b;font-size:13px;line-height:1.45}.deposit-field-control{box-sizing:border-box;width:100%;min-width:0;min-height:49px;padding:0 14px;border:1px solid #cbd2dd;border-radius:11px;outline:none;background:#fff;color:var(--edit-deposit-ink);font:400 15px Inter,Arial,sans-serif;transition:border-color .15s,box-shadow .15s}.deposit-field-control:focus-visible{border-color:#b86b00;box-shadow:0 0 0 3px rgba(255,145,0,.17)}.deposit-fields-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.deposit-amount-control{position:relative}.deposit-amount-control>span{position:absolute;top:50%;left:14px;transform:translateY(-50%);color:#64748b;font-size:13px;font-weight:700;pointer-events:none}.deposit-amount-control .deposit-field-control{padding-left:57px}.deposit-field-errors{color:#b42318;font-size:13px;line-height:1.5}.deposit-field-errors ul,.deposit-form-errors ul{margin:0;padding-left:19px}.deposit-form-errors,.deposit-form-warning{padding:12px 14px;border:1px solid #fecaca;border-radius:11px;background:#fff1f2;color:#a61b1b;font-size:14px;line-height:1.5}.deposit-form-warning{border-color:#f4d58b;background:#fff9e7;color:#805000}
+.edit-deposit-actions{display:flex;justify-content:flex-end;gap:11px;padding-top:19px;border-top:1px solid #eceef3}.deposit-cancel-button,.deposit-submit-button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:9px;padding:0 21px;border:1px solid;border-radius:11px;font:700 15px Inter,Arial,sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}.deposit-cancel-button{border-color:#cbd2dd;background:#fff;color:#1a1a2e}.deposit-cancel-button:hover{background:#f8fafc}.deposit-submit-button{border-color:transparent;background:linear-gradient(135deg,#ffd100,#ff9100);color:#1a1a2e;box-shadow:0 4px 12px rgba(255,145,0,.2)}.deposit-submit-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 15px rgba(255,145,0,.27)}.deposit-submit-button:disabled{opacity:.55;cursor:not-allowed}.deposit-cancel-button:focus-visible,.deposit-submit-button:focus-visible{outline:3px solid #b86b00;outline-offset:3px}
+.deposit-balance-card{position:sticky;top:20px;min-width:0;padding:23px;border-radius:18px;background:linear-gradient(145deg,#191a2e,#202440);color:#fff;box-shadow:0 8px 25px rgba(26,26,46,.16)}.balance-card-heading{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.13)}.balance-card-heading>span{background:linear-gradient(135deg,#ffd100,#ff9100);color:#1a1a2e}.balance-card-heading h2{margin:0;color:#ffd100;font-size:19px}.balance-card-heading p{margin:4px 0 0;color:#cbd0e0;font-size:13px}.balance-check-list{margin:7px 0 0}.balance-check-list>div{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.12)}.balance-check-list dt{color:#cbd0e0;font-size:14px}.balance-check-list dd{margin:0;color:#fff;font-size:14px;font-weight:700;text-align:right;white-space:nowrap}.balance-after{margin-top:15px;padding:16px;border-radius:12px;background:linear-gradient(135deg,#ffd100,#ff9100);color:#1a1a2e}.balance-after span{display:block;font-size:13px;font-weight:650}.balance-after strong{display:block;margin-top:6px;font-size:clamp(21px,2vw,28px);overflow-wrap:anywhere}.balance-help{margin:13px 0 0;color:#d1d5e2;font-size:13px;line-height:1.55}
+.edit-deposit-messages{display:grid;gap:8px}.edit-deposit-message{margin:0;padding:12px 15px;border:1px solid #bbf7d0;border-radius:11px;background:#f0fdf4;color:#166534;font-size:14px}
+body:has(.edit-deposit-page)>.footer{position:relative;left:280px;box-sizing:border-box;width:calc(100% - 280px);margin:0;padding:24px 32px;border-top:3px solid #ff9100;background:#191a2e;color:#cbd0e0;text-align:center;font-size:13px;line-height:1.7}
+@media(max-width:1050px){body:has(.edit-deposit-page)>.page-content{padding:23px 22px 32px!important}.edit-deposit-layout{grid-template-columns:minmax(0,1.35fr) minmax(270px,.9fr);gap:16px}.edit-deposit-form{padding:21px}.deposit-balance-card{padding:20px}}
+@media(max-width:760px){body:has(.edit-deposit-page)>.sidebar{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important}.sidebar .logo{padding:15px 18px;margin:0}.sidebar .nav-links{display:flex;flex:none;flex-wrap:wrap;gap:5px;margin:0;padding:10px 12px}.sidebar .nav-links li{margin:0}.sidebar .nav-links li a{padding:9px 10px;white-space:nowrap}.sidebar .bottom{margin:0;padding:7px 12px;border-top:0}.sidebar .bottom a{padding:8px 10px}body:has(.edit-deposit-page)>.page-content{left:0!important;width:100%!important;min-height:0!important;padding:20px 16px 28px!important}.edit-deposit-layout{grid-template-columns:minmax(0,1fr)}.deposit-balance-card{position:static;grid-row:1}.edit-deposit-form-card{grid-row:2}body:has(.edit-deposit-page)>.footer{left:0;width:100%;padding:20px 16px}}
+@media(max-width:520px){body:has(.edit-deposit-page)>.page-content{padding:15px 12px 22px!important}.edit-deposit-page{gap:15px}.edit-deposit-header{padding:21px;border-radius:15px}.edit-deposit-header h1{font-size:28px}.edit-deposit-layout{gap:15px}.edit-deposit-card-heading{padding:17px}.edit-deposit-form{gap:17px;padding:17px}.deposit-fields-row{grid-template-columns:minmax(0,1fr);gap:17px}.edit-deposit-actions{display:grid;grid-template-columns:1fr 1fr}.edit-deposit-actions>*{width:100%;padding:0 9px}.deposit-balance-card{padding:18px}.balance-check-list dt,.balance-check-list dd{font-size:13px}}
