@@ -1,0 +1,12 @@
+﻿<aside class="dashboard-sidebar">
+  <a class="sidebar-brand" href="{% url 'admin_dashboard' %}" aria-label="Nyondo dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 15h10M7 18h10"/></svg><span>NYONDO</span></a>
+  <nav aria-label="Dashboard navigation">
+    <a class="{% if active_admin_nav == 'admin_dashboard' %}selected{% endif %}" href="{% url 'admin_dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Dashboard</a>
+    <a href="{% url 'sale_list' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-4 3 3 5-6"/></svg>Sales</a>
+    <a href="{% url 'stock_list' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>Inventory</a>
+    <a href="{% url 'reports_dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Reports</a>
+    <a class="{% if active_admin_nav == 'register_user' %}selected{% endif %}" href="{% url 'register_user' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 20v-2a5 5 0 0 0-10 0v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 8v6M16 11h6"/></svg>Register</a>
+    <a href="{% url 'user_logout' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h11M16 8l4 4-4 4"/></svg>Logout</a>
+  </nav>
+  <section class="restock-card"><h2>Restock needed</h2><p>{{ low_stock_count|default:0 }} item{{ low_stock_count|default:0|pluralize }} running low.</p><a href="{% url 'stock_list' %}">View inventory</a></section>
+</aside>

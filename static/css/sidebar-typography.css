@@ -1,0 +1,18 @@
+/* Shared navigation typography across the standard and admin sidebars. */
+body .sidebar,
+body .sidebar *,
+body .dashboard-sidebar,
+body .dashboard-sidebar * {
+  font-family: Inter, Arial, sans-serif !important;
+}
+
+body .sidebar .logo span,
+body .dashboard-sidebar .sidebar-brand {
+  font-size: 22px !important;
+}
+
+body .sidebar .nav-links li a,
+body .sidebar .bottom a,
+body .dashboard-sidebar nav a {
+  font-size: 15px !important;
+}
