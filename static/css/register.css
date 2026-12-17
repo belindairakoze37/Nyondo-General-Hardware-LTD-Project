@@ -1,33 +1,4 @@
-.register-card {
-	background-color: #fff;
-	padding: 20px;
-	border-radius: 16px;
-	box-shadow: 0 6px 8px rgba(0, 0, 0, 0.1);
-	max-width: 500px;
-	margin: 40px auto;
-	font-family: Arial, sans-serif;
-}
-
-.register-card h2 {
-	text-align: center;
-	margin-bottom: 20px;
-}
-
-.logo {
-	text-align: center;
-	margin-bottom: 30px;
-}
-
-.welcome-text {
-	text-align: center;
-	margin-bottom: 30px;
-}
-
-.redirect-link {
-	text-align: center;
-	margin-top: 20px;
-}
-
-.main-container {
-	margin-left: 100px;
-}
+﻿.register-main{gap:20px}.register-heading{min-height:128px;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:28px;border-radius:18px;background:#fff}.register-wave{position:absolute;z-index:0;inset:0 0 0 auto;width:60%;height:100%;pointer-events:none}.register-heading>div{position:relative;z-index:1}.register-heading h1{margin:0 0 8px;color:#1a1a2e;font-size:32px;line-height:1.2}.register-heading h1 span{color:#b85c00}.register-heading p{margin:0;color:#475569;font-size:15px}.register-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start;gap:20px}.register-form{padding:28px;display:flex;flex-direction:column;gap:26px}.field-group{min-width:0;margin:0;padding:0;border:0}.field-group legend{width:100%;margin:0 0 16px;padding:0;color:#1a1a2e;font-size:17px;font-weight:700}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.register-field{min-width:0;display:flex;flex-direction:column;gap:8px}.register-field label{color:#1a1a2e;font-size:14px;font-weight:600}.register-field label span{color:#b42318}.register-field input,.register-field select{width:100%;min-height:48px;padding:0 14px;border:1px solid #cbd2dd;border-radius:12px;background:#fff;color:#1a1a2e;font:400 15px Inter,Arial,sans-serif}.register-field input:focus,.register-field select:focus{outline:3px solid rgba(255,145,0,.2);border-color:#d97706}.field-help{color:#475569;font-size:13px;line-height:1.5}.field-help ul{margin:0;padding-left:18px}.field-error,.form-errors p{margin:0;color:#b42318;font-size:13px;line-height:1.45}.form-errors{padding:12px;border:1px solid #f3b7b7;border-radius:10px;background:#fff4f4}.register-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;padding-top:20px;border-top:1px solid #eceef3}.register-actions button{min-height:48px;padding:0 24px;border-radius:12px;font:600 15px Inter,Arial,sans-serif;cursor:pointer}.clear-button{border:1px solid #cbd2dd;background:#fff;color:#1a1a2e}.create-button{border:0;background:linear-gradient(135deg,#ffd100,#ff9100);color:#1a1a2e;font-weight:700!important}.register-guidance{padding:28px;border-radius:18px;background:#191a2e;color:#fff}.register-guidance h2{margin:0 0 16px;color:#ffd100;font-size:18px}.register-guidance ul{margin:0;padding-left:20px;color:#cbd0e0;font-size:15px;line-height:1.6}.register-guidance li+li{margin-top:12px}.register-success{padding:13px 16px;border:1px solid #83c99c;border-radius:12px;background:#effaf2;color:#176b35;font-weight:600}
++@media(max-width:1000px){.register-layout{grid-template-columns:minmax(0,1fr)}.register-guidance{order:2}}
++@media(max-width:760px){.register-main{padding:18px 16px 22px;gap:16px}.register-heading{min-height:120px;padding:22px}.register-heading h1{font-size:28px}.register-layout{gap:16px}.register-form,.register-guidance{padding:20px}.field-grid{grid-template-columns:minmax(0,1fr);gap:16px}.register-form{gap:22px}}
++@media(max-width:420px){.register-actions{display:grid;grid-template-columns:1fr}.register-actions button{width:100%}}

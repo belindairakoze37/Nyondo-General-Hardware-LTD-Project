@@ -4,7 +4,13 @@ from django.contrib.auth.models import User
 from .models import UserProfile
 
 class RegistrationForm(UserCreationForm):
-    role = forms.ChoiceField(choices=UserProfile.ROLE_CHOICES)
+    role = forms.ChoiceField(
+        choices=(('', 'Select a role'), *UserProfile.ROLE_CHOICES),
+        required=True,
+        label='Role',
+        widget=forms.Select(attrs={'class': 'form-control'}),
+        error_messages={'required': 'Select a role.'},
+    )
 
     class Meta:
         model = User

@@ -1,55 +1,35 @@
 {% extends 'base.html' %}
-
 {% load static %}
 
-{% block title %}{% endblock %}
-
+{% block title %}Nyondo Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
 {% block footer %}{% endblock %}
-
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/login.css' %}">
-   
-{% endblock %}
-
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/login.css' %}?v=2">{% endblock %}
 {% block content %}
-    
-    <div class="container">
-        <div class="login-card">
-            <div class="logo">
-                <h1>NYONDO Hardware</h1>
-                <p>Management System</p>
-            </div>
-
-            <div class="welcome-text">
-                <h2>Welcome Back!</h2>
-                <p>Login to access your dashboard</p>
-            </div>
-
-            
-            <form action="{% url 'login' %}" method="POST" novalidate>
-                {% csrf_token %}
-                {% if error_message %}
-                    <div class="alert">
-                        <strong>Error:</strong> {{ error_message }}
-                    </div>
-                {% endif %}
-                <div class="input-group">
-                    <i class="fas fa-user"></i>
-                    <input name="username" type="text" placeholder="Enter Username">
-                </div>
-
-                <div class="input-group">
-                    <i class="fas fa-lock"></i>
-                    <input name="password" type="password" placeholder="Password">
-                </div>
-                <button type="submit" class="login-btn">Login</button>
-            </form>
-        </div>
-    </div>
-    {% endblock %}
+<main class="login-page">
+  <div class="login-ring">
+    <section class="login-card" aria-labelledby="welcome-title">
+      <span class="decor decor-top" aria-hidden="true"></span><span class="decor decor-side" aria-hidden="true"></span><span class="decor decor-bottom" aria-hidden="true"></span>
+      <button type="button" class="theme-button" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg></button>
+      <div class="login-content">
+        <div class="logo-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3.2 3.2-3-3z"/></svg></div>
+        <p class="brand-label">NYONDO HARDWARE</p>
+        <h1 id="welcome-title">Welcome Back</h1>
+        <p class="subtitle">SIGN IN TO CONTINUE</p>
+        <form action="{% url 'login' %}" method="POST">
+          {% csrf_token %}
+          <label class="input-group"><span class="sr-only">Username or email</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg><input name="username" type="text" placeholder="Username / Email" autocomplete="username" required></label>
+          <label class="input-group"><span class="sr-only">Password</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><input id="login-password" name="password" type="password" placeholder="Password" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
+          {% if error_message %}<div class="alert" role="alert"><strong>Error:</strong> {{ error_message }}</div>{% endif %}
+          {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+          <button type="submit" class="login-btn">Login <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></button>
+        </form>
+        <div class="card-foot"><span>STOCK · SALES · CREDIT</span><span>SMART<br>HARDWARE<br>SYSTEM</span></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="{% static 'js/login.js' %}?v=4" defer></script>
+{% endblock %}

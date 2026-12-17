@@ -3,20 +3,32 @@ from django.shortcuts import render, redirect
 from .forms import RegistrationForm
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from web.models import Stock
 
 # Create your views here
 
 @login_required
 def register_user(request):
+    profile = getattr(request.user, "profile", None)
+    if not request.user.is_superuser and getattr(profile, "role", None) != "admin":
+        raise PermissionDenied
+
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
             form.save()
-            return redirect("login")
+            messages.success(request, "Staff account created successfully.")
+            return redirect("register_user")
 
     else:
         form = RegistrationForm()
-    return render(request, "registration/register.html", {"form": form})
+    return render(request, "registration/register.html", {
+        "form": form,
+        "active_admin_nav": "register_user",
+        "low_stock_count": Stock.objects.filter(quantity__lt=30).count(),
+    })
 
 
 def login_user(request):
