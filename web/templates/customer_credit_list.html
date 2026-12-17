@@ -1,96 +1,34 @@
 {% extends 'base.html' %}
+{% load static humanize %}
 
-{% load static %}
-
-{% load humanize %}
-
-{% block title %}
-    Customer Credit List
-{% endblock %}
-
+{% block title %}Customer Credit List | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/customer_credit_list.css' %}">
-{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer_credit_list.css' %}?v=2">{% endblock %}
 
 {% block content %}
+<main class="credit-page">
+    <header class="credit-hero">
+        <nav class="credit-breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Credit Customers</span></nav>
+        <div class="credit-hero-content"><div><p class="credit-eyebrow">SALES MANAGEMENT</p><h1>Customer <span>Credit</span> List</h1><p>View customers with outstanding balances.</p></div><div class="customer-count" aria-label="Customers with outstanding balances"><span class="count-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6"/></svg></span><span><small>Customers With Outstanding Balances</small><strong>{{ customer_count }}</strong></span></div></div>
+    </header>
 
-<div class="container">
+    <section class="credit-metrics" aria-label="Outstanding credit summary"><article class="credit-metric"><span class="metric-icon metric-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><small>Total outstanding</small><strong>UGX {{ total_outstanding|floatformat:2|intcomma }}</strong><span>Across open credit sales</span></div></article><article class="credit-metric"><span class="metric-icon metric-red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M12 14v3m0 2h.01"/></svg></span><div><small>Overdue sales</small><strong>{{ overdue_count }}</strong><span>Past their due date</span></div></article><article class="credit-metric"><span class="metric-icon metric-navy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg></span><div><small>Open credit sales</small><strong>{{ credit_sales.paginator.count }}</strong><span>Matching current filters</span></div></article></section>
 
-    <div class="header">
-        <h1> Customer Credit List</h1>
-        <div class="summary-card">
-             Customers With Outstanding Balances: <span>{{ credit_sales|length }}</span>
-        </div>
-    </div>
+    <section class="credit-list-card" aria-labelledby="credit-table-heading">
+        <header class="credit-list-header"><div><h2 id="credit-table-heading">Outstanding Accounts</h2><p>Review balances and record customer payments.</p></div><form class="credit-filters" method="get" action="{% url 'credit_list' %}"><label class="credit-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="visually-hidden">Search credit accounts</span><input type="search" name="q" value="{{ search_query }}" placeholder="Search customer, phone, sale or product"></label><label class="visually-hidden" for="credit-status">Filter by due status</label><select id="credit-status" name="status"><option value="all"{% if status_filter == 'all' %} selected{% endif %}>All open balances</option><option value="overdue"{% if status_filter == 'overdue' %} selected{% endif %}>Overdue</option><option value="due_soon"{% if status_filter == 'due_soon' %} selected{% endif %}>Due within 7 days</option><option value="upcoming"{% if status_filter == 'upcoming' %} selected{% endif %}>Due later</option><option value="no_date"{% if status_filter == 'no_date' %} selected{% endif %}>No due date</option></select><label class="visually-hidden" for="credit-sort">Sort accounts</label><select id="credit-sort" name="sort"><option value="due"{% if sort_by == 'due' %} selected{% endif %}>Sort: Due date</option><option value="balance"{% if sort_by == 'balance' %} selected{% endif %}>Sort: Highest balance</option><option value="recent"{% if sort_by == 'recent' %} selected{% endif %}>Sort: Recent sale</option></select><button type="submit">Apply</button></form></header>
 
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>Sale ID</th>
-                    <th>Customer</th>
-                    <th>Product</th>
-                    <th>Contact</th>
-                    <th>Total Amount</th>
-                    <th>Amount Paid</th>
-                    <th>Balance Due</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for sale in credit_sales %}
-                <tr>
-                    <td>#{{ sale.id }}</td>
-                    <td>{{ sale.customer.name }}</td>
-                    <td>{{ sale.product.product_name }}</td>
-                    <td>{{ sale.customer.contact }}</td>
-                    <td>UGX {{ sale.final_total|floatformat:1 |intcomma }}</td>
-                    <td>UGX {{ sale.amount_paid|floatformat:1 |intcomma }}</td>
-                    <td><strong>UGX {{ sale.balance_due|floatformat:1 |intcomma }}</strong></td>
-                    <td>{{ sale.due_date }}</td>
-                    <td>
-                        {% if sale.due_date < today %}
-                            <span class="overdue">
-                                 OVERDUE
-                            </span>
-                        {% else %}
-                            <span class="pending">
-                                 PENDING
-                            </span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div class="btn-group">
-                            <a href="{% url 'sale_details' sale.id %}" class="btn view-btn">
-                                 View
-                            </a>
-                            <a href="{% url 'add_payment' %}?sale={{ sale.id }}" class="btn payment-btn">
-                                 Payment
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="10">
-                        <div class="empty-state">
-                             No customers with pending credit.<br>
-                            <span style="font-size: 0.75rem; opacity: 0.7;">All transactions are fully settled.</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <div class="table-footer-note">
-         Overdue balances require immediate attention • Click 'Payment' to record a new payment
-    </div>
-</div>
+        <div class="credit-table-scroll"><table class="credit-table"><thead><tr><th scope="col">Sale ID</th><th scope="col">Customer</th><th scope="col">Product</th><th scope="col">Contact</th><th scope="col">Total Amount</th><th scope="col">Amount Paid</th><th scope="col">Balance Due</th><th scope="col">Due Date</th><th scope="col">Actions</th></tr></thead><tbody>
+            {% for sale in credit_sales %}<tr><td><a class="sale-reference" href="{% url 'sale_details' sale.id %}">#{{ sale.id }}</a></td><td><strong class="customer-name">{{ sale.customer.name|default:"Walk-in Customer" }}</strong></td><td class="product-name">{{ sale.product.product_name }}</td><td>{% if sale.customer.contact %}<a class="contact-link" href="tel:{{ sale.customer.contact }}">{{ sale.customer.contact }}</a>{% else %}<span class="not-recorded">Not recorded</span>{% endif %}</td><td class="money-cell">UGX {{ sale.final_total|floatformat:2|intcomma }}</td><td class="money-cell">UGX {{ sale.amount_paid|floatformat:2|intcomma }}</td><td class="money-cell balance-cell">UGX {{ sale.balance_due|floatformat:2|intcomma }}</td><td><div class="due-date-cell">{% if sale.credit_due_date %}<time datetime="{{ sale.credit_due_date|date:'Y-m-d' }}">{{ sale.credit_due_date|date:"d M Y" }}</time>{% else %}<span class="not-recorded">No due date</span>{% endif %}<span class="credit-status {{ sale.credit_status_class }}">{{ sale.credit_status }}</span></div></td><td><div class="credit-actions"><a class="record-payment" href="{% url 'add_payment' %}?sale={{ sale.id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Record Payment</a><a class="view-sale" href="{% url 'sale_details' sale.id %}">View Sale</a></div></td></tr>{% empty %}<tr><td class="empty-cell" colspan="9"><div class="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg></span><strong>No outstanding credit sales found</strong><span>{% if search_query or status_filter != 'all' %}Try changing your search or filters.{% else %}All recorded customer balances are settled.{% endif %}</span></div></td></tr>{% endfor %}
+        </tbody></table></div>
+
+        <div class="mobile-credit-list">{% for sale in credit_sales %}<article class="mobile-credit-card"><header><div><a class="sale-reference" href="{% url 'sale_details' sale.id %}">Sale #{{ sale.id }}</a><strong>{{ sale.customer.name|default:"Walk-in Customer" }}</strong></div><span class="credit-status {{ sale.credit_status_class }}">{{ sale.credit_status }}</span></header><div class="mobile-product">{{ sale.product.product_name }}</div><div class="mobile-balance"><span>Balance Due</span><strong>UGX {{ sale.balance_due|floatformat:2|intcomma }}</strong></div><dl><div><dt>Contact</dt><dd>{% if sale.customer.contact %}<a href="tel:{{ sale.customer.contact }}">{{ sale.customer.contact }}</a>{% else %}Not recorded{% endif %}</dd></div><div><dt>Total Amount</dt><dd>UGX {{ sale.final_total|floatformat:2|intcomma }}</dd></div><div><dt>Amount Paid</dt><dd>UGX {{ sale.amount_paid|floatformat:2|intcomma }}</dd></div><div><dt>Due Date</dt><dd>{% if sale.credit_due_date %}{{ sale.credit_due_date|date:"d M Y" }}{% else %}No due date{% endif %}</dd></div></dl><a class="record-payment mobile-payment" href="{% url 'add_payment' %}?sale={{ sale.id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Record Payment</a><a class="mobile-view-sale" href="{% url 'sale_details' sale.id %}">View sale details</a></article>{% empty %}<div class="empty-state mobile-empty"><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg></span><strong>No outstanding credit sales found</strong><span>All recorded customer balances are settled.</span></div>{% endfor %}</div>
+
+        {% if credit_sales.has_other_pages %}<nav class="credit-pagination" aria-label="Credit account pages">{% if credit_sales.has_previous %}<a href="?q={{ search_query|urlencode }}&amp;status={{ status_filter }}&amp;sort={{ sort_by }}&amp;page={{ credit_sales.previous_page_number }}">Previous</a>{% else %}<span class="disabled">Previous</span>{% endif %}<span>Page {{ credit_sales.number }} of {{ credit_sales.paginator.num_pages }}</span>{% if credit_sales.has_next %}<a href="?q={{ search_query|urlencode }}&amp;status={{ status_filter }}&amp;sort={{ sort_by }}&amp;page={{ credit_sales.next_page_number }}">Next</a>{% else %}<span class="disabled">Next</span>{% endif %}</nav>{% endif %}
+    </section>
+
+    <aside class="credit-guidance"><span class="guidance-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/></svg></span><p><strong>Overdue balances need attention.</strong> Use the Record Payment action to record a customer payment against the correct sale.</p></aside>
+</main>
 {% endblock %}
+
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}
