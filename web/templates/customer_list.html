@@ -1,66 +1,117 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}
-   Customers - Nyondo Hardware
-{% endblock %}
-
+{% block title %}Customers | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/customer_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/customer_list.css' %}?v=4">
 {% endblock %}
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}
 
 {% block content %}
-  
-    <div class="container">
-      <div class="header">
-        <h2>Customers</h2>
-        <div class="btn-group">
-          <a href="{% url 'add_customer' %}" class="btn-add">+ Add Customer</a>
+<main class="customer-page">
+    <header class="customer-hero">
+        <nav class="customer-breadcrumb" aria-label="Breadcrumb">
+            <span aria-current="page">Customers</span>
+        </nav>
+        <div class="customer-hero-row">
+            <div>
+                <p class="customer-eyebrow">CUSTOMER DIRECTORY</p>
+                <h1>Customer <span>Management</span></h1>
+                <p class="customer-hero-description">Manage your customer records, contact information and customer relationships.</p>
+            </div>
+            <a class="add-customer-button" href="{% url 'add_customer' %}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Add Customer</span>
+            </a>
         </div>
-      </div>
-      <div class="table_wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>NIN</th>
-              <th>Contact</th>
-              <th>Address</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
+    </header>
 
-          <tbody>
-            {% if customers %} {% for customer in customers %}
-            <tr>
-              <td>{{ customer.name }}</td>
-              <td>{{ customer.email }}</td>
-              <td>{{ customer.nin }}</td>
-              <td>{{ customer.contact }}</td>
-              <td>{{ customer.address }}</td>
-              <td class="actions">
-                <a href="{% url 'edit_customer' customer.id %}" class="edit"
-                  >Edit</a
-                >
-                <a href="{% url 'delete_customer' customer.id %}" class="delete"
-                  >Delete</a
-                >
-              </td>
-            </tr>
-            {% endfor %} {% else %}
-            <tr>
-              <td colspan="7" class="empty">
-                No customers found. Add one to get started.
-              </td>
-            </tr>
-            {% endif %}
-          </tbody>
-        </table>
-      </div>
+    {% for message in messages %}
+        <div class="customer-message customer-message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+    {% endfor %}
+
+    <section class="customer-stats" aria-label="Customer statistics">
+        <article class="customer-stat-card">
+            <span class="stat-icon stat-icon-navy" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg></span>
+            <div><span class="stat-label">Total customers</span><strong>{{ total_customers }}</strong><small>Customer records</small></div>
+        </article>
+        <article class="customer-stat-card">
+            <span class="stat-icon stat-icon-gold" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/></svg></span>
+            <div><span class="stat-label">Contact information</span><strong>{{ customers_with_contact }}</strong><small>Phone or email recorded</small></div>
+        </article>
+        <article class="customer-stat-card">
+            <span class="stat-icon stat-icon-orange" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span>
+            <div><span class="stat-label">Outstanding credit</span><strong>{{ customers_with_credit }}</strong><small>Customers with an open balance</small></div>
+        </article>
+    </section>
+
+    <section class="customer-directory" aria-labelledby="directory-title">
+        <header class="directory-header">
+            <div class="directory-title">
+                <h2 id="directory-title">Customer directory</h2>
+                <p>Search and manage your customer records.</p>
+            </div>
+            <form class="customer-search" method="get" action="{% url 'customer_list' %}" role="search">
+                <label for="customer-query" class="visually-hidden">Search customers by name, email, NIN or phone number</label>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input id="customer-query" type="search" name="q" value="{{ search_query }}" placeholder="Search customers by name, email, NIN or phone number...">
+                {% if search_query %}<a class="clear-search" href="{% url 'customer_list' %}" aria-label="Clear customer search">Clear</a>{% endif %}
+                <button type="submit">Search</button>
+            </form>
+        </header>
+
+        <div class="directory-meta">
+            <span>{% if search_query %}{{ customers.paginator.count }} matching customer{{ customers.paginator.count|pluralize }}{% else %}{{ customers.paginator.count }} customer{{ customers.paginator.count|pluralize }}{% endif %}</span>
+            {% if customers.paginator.count %}<span>Showing {{ customers.start_index }}–{{ customers.end_index }}</span>{% endif %}
+        </div>
+
+        <div class="customer-table-scroll">
+            <table class="customer-table">
+                <thead><tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">NIN</th><th scope="col">Account</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                    {% for customer in customers %}
+                        <tr>
+                            <td><div class="customer-identity"><span class="customer-avatar" aria-hidden="true">{{ customer.name|first|upper }}</span><div><strong>{{ customer.name }}</strong><small>{{ customer.address|default:'Address not recorded' }}</small></div></div></td>
+                            <td>{% if customer.contact %}<a class="customer-contact" href="tel:{{ customer.contact }}">{{ customer.contact }}</a>{% else %}<span class="not-recorded">Not recorded</span>{% endif %}</td>
+                            <td>{% if customer.email %}<a class="customer-email" href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="not-recorded">Not recorded</span>{% endif %}</td>
+                            <td><span class="customer-nin">{{ customer.nin }}</span></td>
+                            <td>{% if customer.is_credit_customer %}<span class="account-badge account-credit">Credit customer</span>{% else %}<span class="account-badge account-standard">Standard</span>{% endif %}</td>
+                            <td><div class="customer-actions">
+                                <a class="edit-customer" href="{% url 'edit_customer' customer.id %}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg><span>Edit</span></a>
+                                <form class="customer-delete-form" method="post" action="{% url 'delete_customer' customer.id %}">
+                                    {% csrf_token %}
+                                    <button class="delete-customer" type="button" data-open-delete data-customer-name="{{ customer.name }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span>Delete</span></button>
+                                </form>
+                            </div></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="customer-empty" colspan="6"><span class="empty-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m3-12v6m3-3h-6"/></svg></span><strong>{% if search_query %}No customers match your search{% else %}No customer records yet{% endif %}</strong><span>{% if search_query %}Try a different name, email, NIN or phone number.{% else %}Add your first customer to start building the directory.{% endif %}</span>{% if not search_query %}<a href="{% url 'add_customer' %}">Add a customer</a>{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if customers.paginator.num_pages > 1 %}
+            <nav class="customer-pagination" aria-label="Customer list pages">
+                {% if customers.has_previous %}<a href="?q={{ search_query|urlencode }}&amp;page={{ customers.previous_page_number }}" aria-label="Previous page">Previous</a>{% else %}<span class="pagination-disabled">Previous</span>{% endif %}
+                <span>Page {{ customers.number }} of {{ customers.paginator.num_pages }}</span>
+                {% if customers.has_next %}<a href="?q={{ search_query|urlencode }}&amp;page={{ customers.next_page_number }}" aria-label="Next page">Next</a>{% else %}<span class="pagination-disabled">Next</span>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</main>
+
+<dialog class="customer-delete-dialog" id="customer-delete-dialog" aria-labelledby="customer-delete-title" aria-describedby="customer-delete-message">
+    <div class="delete-dialog-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.7 17.4A1.8 1.8 0 0 0 4.3 20h15.4a1.8 1.8 0 0 0 1.6-2.6L13.7 3.9a1.9 1.9 0 0 0-3.4 0Z"/></svg></div>
+    <h2 id="customer-delete-title">Delete Customer?</h2>
+    <p id="customer-delete-message">Are you sure you want to delete <strong id="customer-delete-name"></strong>? This action may permanently remove the customer's information and cannot be undone.</p>
+    <p class="delete-dialog-note">Customers with sales or deposit history cannot be deleted so their financial records remain intact.</p>
+    <div class="delete-dialog-actions">
+        <button class="delete-dialog-cancel" id="cancel-customer-delete" type="button">Cancel</button>
+        <button class="delete-dialog-confirm" id="confirm-customer-delete" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span>Yes, Delete</span></button>
     </div>
-    {% endblock %}
+</dialog>
+<script src="{% static 'js/customer_list.js' %}?v=2" defer></script>
+{% endblock %}
