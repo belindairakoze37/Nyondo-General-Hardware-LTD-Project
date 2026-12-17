@@ -1,6 +1,7 @@
-import re
+﻿import re
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.shortcuts import render,redirect,get_object_or_404
 from web.models import Supplier
 from web.models import Stock
@@ -16,12 +17,22 @@ from web.forms import (
     SupplierCreditPaymentForm,
     AddSaleForm,
     EditSaleForm,
+    CustomerCreateForm,
+    CustomerEditForm,
+    DepositEditForm,
 )
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import datetime
 from datetime import timedelta
-from django.db.models import Sum, Count 
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
+from django.core.paginator import Paginator
+from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.db.models import Q
+from django.db.models.functions import TruncDate
+from zoneinfo import ZoneInfo
 
 # Create your views here.
 
@@ -294,111 +305,99 @@ def supplier_credit_detail(request, credit_id):
 
 @login_required
 def customer_list(request):
-    all_customers = Customer.objects.all()
+    search_query = request.GET.get("q", "").strip()
+    all_customers = Customer.objects.all().order_by("name", "pk")
+    if search_query:
+        all_customers = all_customers.filter(
+            Q(name__icontains=search_query)
+            | Q(email__icontains=search_query)
+            | Q(nin__icontains=search_query)
+            | Q(contact__icontains=search_query)
+        ).distinct()
+
+    customers_page = Paginator(all_customers, 12).get_page(request.GET.get("page"))
+    contact_count = Customer.objects.filter(
+        Q(contact__isnull=False) & ~Q(contact="")
+        | Q(email__isnull=False) & ~Q(email="")
+    ).count()
+    outstanding_credit_count = (
+        Sale.objects.filter(
+            is_fully_paid=False,
+            balance_due__gt=Decimal("0.00"),
+            customer__isnull=False,
+        )
+        .values("customer_id")
+        .distinct()
+        .count()
+    )
     context = {
-        'customers':all_customers
+        "customers": customers_page,
+        "search_query": search_query,
+        "total_customers": Customer.objects.count(),
+        "customers_with_contact": contact_count,
+        "customers_with_credit": outstanding_credit_count,
     }
-    return render(request,"customer_list.html", context)
+    return render(request, "customer_list.html", context)
 
 
 @login_required
 def add_customer(request):
     if request.method == "POST":
-        payload = request.POST
-        sent_name = payload.get("name")
-        sent_contact = payload.get("contact")
-        sent_email = payload.get("email")
-        sent_address = payload.get("address")
-        sent_nin = payload.get("nin").upper()
-        sent_is_credit_customer = payload.get("is_credit_customer") == "on"
+        form = CustomerCreateForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:
+                form.add_error("nin", "A customer with this NIN already exists.")
+            else:
+                messages.success(request, "Customer registered successfully.")
+                return redirect("customer_list")
 
-        
-        phone_pattern = r'^(\+256|256|0)7\d{8}$'
+        messages.error(request, "Please correct the highlighted fields and try again.")
+    else:
+        form = CustomerCreateForm()
 
-        
-        nin_pattern = r'^C[FM][A-Z0-9]{12}$'
-
-        
-        if not re.match(phone_pattern, sent_contact):
-            messages.error(request, "Enter a valid Ugandan phone number")
-
-            context = {
-                "form_data":payload
-            }
-            return render(request,"add_customer.html",context)
-        
-        
-        if not re.match(nin_pattern, sent_nin):
-            messages.error(request, "Enter a valid Ugandan NIN")
-
-            context = {
-                "form_data":payload
-            }
-            return render(request,"add_customer.html", context)
-
-
-        newCustomer = Customer()
-        newCustomer.name = sent_name
-        newCustomer.contact = sent_contact
-        newCustomer.email = sent_email
-        newCustomer.address = sent_address
-        newCustomer.nin = sent_nin
-        newCustomer.is_credit_customer = sent_is_credit_customer
-        newCustomer.save()
-        
-        messages.success(request, "Customer added successfully")
-        return redirect('customer_list')
-    
-    return render(request,"add_customer.html")
+    return render(request, "add_customer.html", {"form": form})
 
 
 @login_required
 def edit_customer(request,pk):
     customer = get_object_or_404(Customer,pk=pk)
     if request.method == "POST":
-        
-         
-        phone_pattern = r'^(\+256|256|0)7\d{8}$'
-        nin_pattern = r'^C[FM][A-Z0-9]{12}$'
-        sent_contact = request.POST.get("contact")
-        sent_nin = request.POST.get("nin").upper()
+        form = CustomerEditForm(request.POST, instance=customer)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Customer information updated successfully.")
+            return redirect("customer_list")
+        messages.error(request, "Please correct the highlighted fields and try again.")
+    else:
+        form = CustomerEditForm(instance=customer)
 
-        
-        if not re.match(phone_pattern, sent_contact):
-            messages.error(request, "Enter a valid Ugandan phone number")
-            context = {
-                "form_data":request.POST,
-                "customer":customer
-            }
-            return render(request, "edit_customer.html", context)
-        
-         
-        if not re.match(nin_pattern, sent_nin):
-            messages.error(request, "Enter a valid Ugandan NIN (CF or CM only)")
-
-            context = {
-                "form_data":request.POST,
-                "customer":customer
-            }
-            return render(request, "edit_customer.html", context)
-
-        customer.name = request.POST.get("name")
-        customer.email = request.POST.get("email")
-        customer.contact = sent_contact
-        customer.address = request.POST.get("address")
-        customer.nin = sent_nin
-        customer.is_credit_customer = request.POST.get("is_credit_customer") == "on"
-        customer.save()
-        messages.success(request, "Customer updated successfully")
-
-        return redirect('customer_list')
-    return render(request,"edit_customer.html", {'customer':customer})
+    return render(request, "edit_customer.html", {"customer": customer, "form": form})
 
 
 @login_required
+@require_POST
 def delete_customer(request,pk):
     customer = get_object_or_404(Customer, pk=pk)
-    customer.delete()
+    if Sale.objects.filter(customer=customer).exists() or Deposit.objects.filter(customer_name=customer).exists():
+        messages.error(
+            request,
+            "This customer has sales or deposit history and cannot be deleted. The financial records have been preserved.",
+        )
+        return redirect("customer_list")
+
+    try:
+        customer.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            "This customer has linked records that prevent deletion. The customer and its history have been preserved.",
+        )
+        return redirect("customer_list")
+
+    messages.success(request, "Customer deleted successfully.")
     return redirect('customer_list')
 
 
@@ -406,17 +405,47 @@ def delete_customer(request,pk):
 
 @login_required
 def sale_list(request):
-    all_sales = Sale.objects.all()
+    all_sales = Sale.objects.select_related("customer", "product").order_by("-sale_date", "-pk")
+
+    search_query = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip().lower()
+
+    if search_query:
+        all_sales = all_sales.filter(
+            Q(customer__name__icontains=search_query)
+            | Q(product__product_name__icontains=search_query)
+        )
+
+    if status_filter == "paid":
+        all_sales = all_sales.filter(is_fully_paid=True)
+    elif status_filter == "pending":
+        all_sales = all_sales.filter(is_fully_paid=False)
+
+    summary = Sale.objects.aggregate(
+        total_sales=Sum("final_total"),
+        amount_paid=Sum("amount_paid"),
+        balance_due=Sum("balance_due"),
+        pending_count=Count("pk", filter=Q(is_fully_paid=False)),
+    )
+
+    from django.core.paginator import Paginator
+    sales_page = Paginator(all_sales, 12).get_page(request.GET.get("page"))
     context = {
-        "sales":all_sales
+        "sales": sales_page,
+        "page_obj": sales_page,
+        "search_query": search_query,
+        "status_filter": status_filter,
+        "summary": summary,
     }
-    return render(request,"sale_list.html", context )
+    return render(request, "sale_list.html", context)
 
 
 @login_required
 def add_sale(request):
     customers = Customer.objects.all()
     stocks = Stock.objects.all()
+    profile = getattr(request.user, "profile", None)
+    can_view_cost = request.user.is_superuser or getattr(profile, "role", None) in {"admin", "store_manager"}
     
 
     if request.method == "POST":
@@ -486,7 +515,8 @@ def add_sale(request):
     context = {
         "customers": customers,
         "stocks": stocks,
-        "form": form
+        "form": form,
+        "can_view_cost": can_view_cost,
     }
 
     return render(request, "add_sale.html", context)
@@ -494,35 +524,80 @@ def add_sale(request):
 
 @login_required
 def edit_sale(request,pk):
-    sale = get_object_or_404(Sale,pk=pk)
+    profile = getattr(request.user, "profile", None)
+    can_view_cost = request.user.is_superuser or getattr(profile, "role", None) in {"admin", "store_manager"}
+    kampala = ZoneInfo("Africa/Kampala")
+    sale = get_object_or_404(Sale.objects.select_related("customer", "product"), pk=pk)
     customers = Customer.objects.all()
     stocks = Stock.objects.all()
+    stock_options = [
+        {
+            "stock": stock,
+            "available": stock.quantity + (sale.quantity_sold if stock.pk == sale.product_id else 0),
+        }
+        for stock in stocks
+    ]
 
     if request.method == "POST":
-        form = EditSaleForm(request.POST)
+        form = EditSaleForm(request.POST, can_view_cost=can_view_cost)
         if form.is_valid():
-            sale.customer = form.cleaned_data["customer"]
-            sale.product = form.cleaned_data["product"]
-            sale.quantity_sold = form.cleaned_data["quantity_sold"]
-            sale.unit_selling_price = form.cleaned_data["unit_selling_price"]
-            sale.unit_cost_price = form.cleaned_data["unit_cost_price"]
-            sale.distance_km = form.cleaned_data["distance_km"]
-            sale.payment_method = form.cleaned_data["payment_method"]
-            sale.sold_by = form.cleaned_data["sold_by"]
-            sale.sale_date = form.cleaned_data["sale_date"] or sale.sale_date
-            sale.due_date = form.cleaned_data["due_date"]
-            sale.amount_paid = form.cleaned_data["amount_paid"]
-            sale.notes = form.cleaned_data["notes"]
-            sale.is_fully_paid = form.cleaned_data["is_fully_paid"]
+            saved = False
+            with transaction.atomic():
+                sale = get_object_or_404(
+                    Sale.objects.select_for_update(), pk=pk
+                )
+                old_product = Stock.objects.select_for_update().get(pk=sale.product_id)
+                new_product_id = form.cleaned_data["product"].pk
+                new_product = old_product if new_product_id == old_product.pk else Stock.objects.select_for_update().get(pk=new_product_id)
+                new_quantity = form.cleaned_data["quantity_sold"]
+                available_for_edit = new_product.quantity + (sale.quantity_sold if new_product.pk == old_product.pk else 0)
 
-            if sale.distance_km <= 10 and sale.quantity_sold * sale.unit_selling_price >= 500000:
-                sale.transport_fee = 0
-            else:
-                sale.transport_fee = 30000
+                if new_quantity > available_for_edit:
+                    form.add_error(
+                        "quantity_sold",
+                        f"Only {available_for_edit} units are available for this sale.",
+                    )
+                else:
+                    if new_product.pk == old_product.pk:
+                        old_product.quantity += sale.quantity_sold - new_quantity
+                        old_product.save()
+                    else:
+                        old_product.quantity += sale.quantity_sold
+                        old_product.save()
+                        new_product.quantity -= new_quantity
+                        new_product.save()
 
-            sale.save()
-            messages.success(request, "Sale updated successfully")
-            return redirect('sale_list')
+                    sale.customer = form.cleaned_data["customer"]
+                    sale.product = new_product
+                    sale.quantity_sold = new_quantity
+                    sale.unit_selling_price = form.cleaned_data["unit_selling_price"]
+                    if can_view_cost:
+                        sale.unit_cost_price = form.cleaned_data["unit_cost_price"]
+                    sale.distance_km = form.cleaned_data["distance_km"]
+                    sale.payment_method = form.cleaned_data["payment_method"]
+                    sale.sold_by = form.cleaned_data["sold_by"]
+                    submitted_sale_date = form.cleaned_data["sale_date"]
+                    if submitted_sale_date:
+                        existing_local_time = timezone.localtime(sale.sale_date, kampala).time()
+                        sale.sale_date = datetime.datetime.combine(
+                            submitted_sale_date.date(), existing_local_time
+                        ).replace(tzinfo=kampala)
+                    sale.due_date = form.cleaned_data["due_date"]
+                    sale.amount_paid = form.cleaned_data["amount_paid"]
+                    sale.notes = form.cleaned_data["notes"]
+                    sale.is_fully_paid = form.cleaned_data["is_fully_paid"]
+
+                    if sale.distance_km <= 10 and sale.quantity_sold * sale.unit_selling_price >= 500000:
+                        sale.transport_fee = 0
+                    else:
+                        sale.transport_fee = 30000
+
+                    sale.save()
+                    saved = True
+
+            if saved:
+                messages.success(request, "Sale updated successfully")
+                return redirect('sale_list')
     else:
         form = EditSaleForm(initial={
             "customer": sale.customer,
@@ -533,18 +608,20 @@ def edit_sale(request,pk):
             "payment_method": sale.payment_method,
             "distance_km": sale.distance_km,
             "amount_paid": sale.amount_paid,
-            "sale_date": sale.sale_date and sale.sale_date.date(),
+            "sale_date": sale.sale_date and timezone.localtime(sale.sale_date, kampala).date(),
             "due_date": sale.due_date and sale.due_date.date(),
             "sold_by": sale.sold_by,
             "notes": sale.notes,
             "is_fully_paid": sale.is_fully_paid,
-        })
+        }, can_view_cost=can_view_cost)
 
     context = {
         "customers":customers,
         "stocks":stocks,
+        "stock_options": stock_options,
         "sale":sale,
         "form": form,
+        "can_view_cost": can_view_cost,
     }
 
     return render(request,"edit_sale.html", context)
@@ -616,29 +693,158 @@ def sale_dashboard(request):
 
 @login_required
 def credit_list(request):
-    credit_sales = Sale.objects.filter(is_fully_paid = False)
+    kampala = ZoneInfo("Africa/Kampala")
+    today = timezone.localdate(timezone=kampala)
+    day_start = datetime.datetime.combine(today, datetime.time.min, tzinfo=kampala)
+    week_end = datetime.datetime.combine(today + timedelta(days=7), datetime.time.min, tzinfo=kampala)
+
+    open_sales = Sale.objects.filter(
+        is_fully_paid=False,
+        balance_due__gt=Decimal("0.00"),
+    ).select_related("customer", "product")
+
+    search_query = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "all").strip().lower()
+    sort_by = request.GET.get("sort", "due")
+    if search_query:
+        search = Q(customer__name__icontains=search_query) | Q(
+            customer__contact__icontains=search_query
+        ) | Q(product__product_name__icontains=search_query)
+        if search_query.isdigit():
+            search |= Q(pk=int(search_query))
+        open_sales = open_sales.filter(search)
+
+    if status_filter == "overdue":
+        open_sales = open_sales.filter(due_date__lt=day_start)
+    elif status_filter == "due_soon":
+        open_sales = open_sales.filter(due_date__gte=day_start, due_date__lt=week_end)
+    elif status_filter == "upcoming":
+        open_sales = open_sales.filter(due_date__gte=week_end)
+    elif status_filter == "no_date":
+        open_sales = open_sales.filter(due_date__isnull=True)
+    else:
+        status_filter = "all"
+
+    if sort_by == "balance":
+        open_sales = open_sales.order_by("-balance_due", "due_date", "-sale_date")
+    elif sort_by == "recent":
+        open_sales = open_sales.order_by("-sale_date", "-pk")
+    else:
+        sort_by = "due"
+        open_sales = open_sales.order_by(F("due_date").asc(nulls_last=True), "-balance_due", "-sale_date")
+
+    outstanding_summary = Sale.objects.filter(
+        is_fully_paid=False,
+        balance_due__gt=Decimal("0.00"),
+    )
+    overdue_sales = outstanding_summary.filter(due_date__lt=day_start)
+    total_outstanding = outstanding_summary.aggregate(total=Sum("balance_due"))["total"] or Decimal("0.00")
+    customer_count = outstanding_summary.exclude(customer__isnull=True).values("customer_id").distinct().count()
+
+    from django.core.paginator import Paginator
+    credit_sales = Paginator(open_sales, 20).get_page(request.GET.get("page"))
+    for sale in credit_sales:
+        sale.credit_due_date = timezone.localtime(sale.due_date, kampala).date() if sale.due_date else None
+        if sale.credit_due_date and sale.credit_due_date < today:
+            sale.credit_status = "Overdue"
+            sale.credit_status_class = "overdue"
+        elif sale.credit_due_date and sale.credit_due_date <= today + timedelta(days=7):
+            sale.credit_status = "Due soon"
+            sale.credit_status_class = "due-soon"
+        elif sale.credit_due_date:
+            sale.credit_status = "Not yet due"
+            sale.credit_status_class = "upcoming"
+        else:
+            sale.credit_status = "No due date"
+            sale.credit_status_class = "no-date"
+
     context = {
         "credit_sales":credit_sales,
-        "today":datetime.date.today()
+        "today":today,
+        "customer_count":customer_count,
+        "total_outstanding":total_outstanding,
+        "overdue_count":overdue_sales.count(),
+        "search_query":search_query,
+        "status_filter":status_filter,
+        "sort_by":sort_by,
     }
     return render(request, "customer_credit_list.html", context)
 
 
 @login_required
 def sale_details(request,pk):
-    sale = get_object_or_404(Sale,pk=pk)
-    context ={
-        "sale":sale
+    sale = get_object_or_404(
+        Sale.objects.select_related("customer", "product"), pk=pk
+    )
+    kampala = ZoneInfo("Africa/Kampala")
+    local_sale_time = timezone.localtime(sale.sale_date, kampala)
+    today_kampala = timezone.localdate(timezone=kampala)
+    due_date_local = timezone.localtime(sale.due_date, kampala).date() if sale.due_date else None
+    balance_due = sale.balance_due or Decimal("0.00")
+    if balance_due <= 0:
+        payment_status = "Paid"
+        payment_status_class = "paid"
+    elif due_date_local and due_date_local < today_kampala:
+        payment_status = "Overdue"
+        payment_status_class = "overdue"
+    elif (sale.amount_paid or Decimal("0.00")) > 0:
+        payment_status = "Partially Paid"
+        payment_status_class = "partial"
+    else:
+        payment_status = "Pending Payment"
+        payment_status_class = "pending"
+
+    profile = getattr(request.user, "profile", None)
+    can_view_cost = request.user.is_superuser or getattr(profile, "role", None) in {"admin", "store_manager"}
+    context = {
+        "sale": sale,
+        "local_sale_time": local_sale_time,
+        "due_date_local": due_date_local,
+        "balance_due_display": max(balance_due, Decimal("0.00")),
+        "payment_status": payment_status,
+        "payment_status_class": payment_status_class,
+        "can_view_cost": can_view_cost,
     }
     return render(request,"sale_details.html",context)
 
 
 @login_required
 def sale_receipt(request, pk):
-    sales = get_object_or_404(Sale, pk=pk)
+    sale = get_object_or_404(
+        Sale.objects.select_related("customer", "product"), pk=pk
+    )
+    kampala = ZoneInfo("Africa/Kampala")
+    local_sale_time = timezone.localtime(sale.sale_date, kampala)
+    today_kampala = timezone.localdate(timezone=kampala)
+    due_date_local = (
+        timezone.localtime(sale.due_date, kampala).date()
+        if sale.due_date else None
+    )
+    balance_due = sale.balance_due or Decimal("0.00")
+    if balance_due <= 0:
+        payment_status = "Paid"
+        payment_status_class = "paid"
+    elif due_date_local and due_date_local < today_kampala:
+        payment_status = "Overdue"
+        payment_status_class = "overdue"
+    elif (sale.amount_paid or Decimal("0.00")) > 0:
+        payment_status = "Partially Paid"
+        payment_status_class = "partial"
+    else:
+        payment_status = "Pending Payment"
+        payment_status_class = "pending"
+
     context = {
-        "sale": sales,
-        "receipt_type": "sale"
+        "sale": sale,
+        "receipt_type": "sale",
+        "local_sale_time": local_sale_time,
+        "payment_status": payment_status,
+        "payment_status_class": payment_status_class,
+        "business": {
+            "name": "Nyondo General Hardware",
+            "location": "Nansana, Kampala",
+            "phone": "+256781714327",
+        },
     }
     return render(request, "sale_receipt.html", context)
 
@@ -650,61 +856,89 @@ def payment(request):
 
 @login_required
 def add_payment(request):
-    sales = Sale.objects.all()
+    sales = Sale.objects.filter(
+        is_fully_paid=False,
+        balance_due__gt=Decimal("0.00"),
+    ).select_related("customer", "product").order_by("due_date", "sale_date")
+    selected_sale_id = request.GET.get("sale", "")
+    amount_value = ""
+    method_value = "cash"
 
     if request.method == "POST":
+        selected_sale_id = request.POST.get("sale", "")
+        amount_value = request.POST.get("amount", "")
+        method_value = request.POST.get("method", "cash")
+        selected_sale = None
+        error_message = None
 
-        sale = Sale.objects.get(
-            id=request.POST.get("sale")
-        )
+        with transaction.atomic():
+            sale = Sale.objects.select_for_update().filter(
+                id=selected_sale_id
+            ).select_related("customer", "product").first()
 
-        
-        payment = Payment()
-        payment.sale = sale
-        payment.amount = Decimal(request.POST.get("amount"))
-        payment.method = request.POST.get("method")
-        payment.save()
+            if sale is None:
+                error_message = "Choose a valid sale before recording a payment."
+            elif sale.is_fully_paid or (sale.balance_due or Decimal("0.00")) <= 0:
+                error_message = "This sale has no outstanding balance to pay."
+            else:
+                try:
+                    amount = Decimal(amount_value)
+                except (InvalidOperation, TypeError, ValueError):
+                    amount = None
 
-        
-        total_paid = Payment.objects.filter(sale=sale).aggregate(
-        total=Sum('amount'))['total'] or Decimal("0")
-        sale.amount_paid = total_paid
+                valid_methods = dict(Payment.PAYMENT_METHOD_CHOICES)
+                if amount is None or not amount.is_finite() or amount <= 0:
+                    error_message = "Enter a valid payment amount greater than zero."
+                elif amount.as_tuple().exponent < -2 or amount.adjusted() >= 10:
+                    error_message = "Enter a supported amount with no more than two decimal places."
+                elif amount > sale.balance_due:
+                    error_message = "Payment cannot exceed the outstanding balance."
+                elif method_value not in valid_methods:
+                    error_message = "Choose a valid payment method."
+                else:
+                    previously_paid = sale.amount_paid or Decimal("0.00")
 
-        
-        sale.balance_due = sale.final_total - sale.amount_paid
-        if sale.balance_due <= 0:
-            sale.is_fully_paid = True
-            sale.balance_due = 0
-        else:
-            sale.is_fully_paid = False
-        sale.save()
+                    payment = Payment(
+                        sale=sale,
+                        amount=amount,
+                        method=method_value,
+                    )
+                    payment.save()
 
-    
-        
-        newDeposit = Deposit()
-        newDeposit.customer_name = sale.customer
-        newDeposit.amount = payment.amount
-        newDeposit.sale = sale
-        newDeposit.payment_method = payment.method
-        newDeposit.save()
+                    # Payment.save() aggregates payment rows. Preserve any amount
+                    # recorded directly on the sale before payment rows existed.
+                    sale.refresh_from_db()
+                    sale.amount_paid = previously_paid + payment.amount
+                    sale.balance_due = sale.final_total - sale.amount_paid
+                    sale.is_fully_paid = sale.balance_due <= 0
+                    sale.save()
 
-        
-        sale.amount_paid += payment.amount
+                    Deposit.objects.create(
+                        customer_name=sale.customer,
+                        amount=payment.amount,
+                        sale=sale,
+                        payment=payment,
+                        payment_method=payment.method,
+                    )
 
-        sale.balance_due = sale.final_total - sale.amount_paid
+        if error_message:
+            messages.error(request, error_message)
+            context = {
+                "sales": sales,
+                "selected_sale_id": selected_sale_id,
+                "amount_value": amount_value,
+                "method_value": method_value,
+            }
+            return render(request, "add_payment.html", context, status=400)
 
-        if sale.balance_due <= 0:
-            sale.balance_due = 0
-            sale.is_fully_paid = True
-        else:
-            sale.is_fully_paid = False
-
-        sale.save()
-
+        messages.success(request, "Payment recorded successfully.")
         return redirect('payment_history')
 
     context = {
-        "sales": sales
+        "sales": sales,
+        "selected_sale_id": selected_sale_id,
+        "amount_value": amount_value,
+        "method_value": method_value,
     }
 
     return render(request, "add_payment.html", context)
@@ -752,21 +986,48 @@ def deposit_receipt(request, pk):
    
 @login_required
 def deposit_list(request):
+    all_deposits = Deposit.objects.select_related("customer_name", "sale").order_by("-date", "-pk")
+    deposits = all_deposits
+    query = request.GET.get("q", "").strip()
+    method = request.GET.get("method", "").strip()
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
 
-    all_deposits = Deposit.objects.all()
+    if query:
+        deposits = deposits.filter(customer_name__name__icontains=query)
+    valid_methods = dict(Deposit.PAYMENT_METHOD_CHOICES)
+    if method in valid_methods:
+        deposits = deposits.filter(payment_method=method)
+    parsed_from = parse_date(date_from) if date_from else None
+    parsed_to = parse_date(date_to) if date_to else None
+    if date_from and parsed_from is None:
+        messages.error(request, "Enter a valid start date.")
+        date_from = ""
+    if date_to and parsed_to is None:
+        messages.error(request, "Enter a valid end date.")
+        date_to = ""
+    if parsed_from and parsed_to and parsed_from > parsed_to:
+        messages.error(request, "The start date must be on or before the end date.")
+        parsed_from = parsed_to = None
+        date_from = date_to = ""
+    if parsed_from:
+        deposits = deposits.filter(date__date__gte=parsed_from)
+    if parsed_to:
+        deposits = deposits.filter(date__date__lte=parsed_to)
 
-    total_amount = all_deposits.aggregate(
-        Sum("amount")
-    )["amount__sum"] or 0
-
-    customer_count = all_deposits.values(
-        "customer_name"
-    ).distinct().count()
-
+    total_amount = all_deposits.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    customer_count = all_deposits.values("customer_name_id").distinct().count()
     context = {
-        "deposits": all_deposits,
+        "deposits": deposits,
+        "deposit_count": all_deposits.count(),
+        "result_count": deposits.count(),
         "total_amount": total_amount,
-        "customer_count": customer_count
+        "customer_count": customer_count,
+        "query": query,
+        "selected_method": method,
+        "date_from": date_from,
+        "date_to": date_to,
+        "payment_methods": Deposit.PAYMENT_METHOD_CHOICES,
     }
 
     return render(
@@ -777,59 +1038,199 @@ def deposit_list(request):
 
 
 @login_required
+@require_POST
+def delete_deposit(request, pk):
+    """Delete a deposit and its explicitly linked payment as one ledger operation."""
+    with transaction.atomic():
+        deposit = get_object_or_404(Deposit.objects.select_for_update(), pk=pk)
+        if not deposit.payment_id:
+            messages.error(
+                request,
+                "This deposit has no safely linked payment record, so it was kept to protect the financial history.",
+            )
+            return redirect("deposit_list")
+        payment = Payment.objects.select_for_update().get(pk=deposit.payment_id)
+        sale = Sale.objects.select_for_update().get(pk=deposit.sale_id)
+        if payment.sale_id != sale.pk or payment.amount != deposit.amount or payment.method != deposit.payment_method:
+            messages.error(request, "The linked payment does not match this deposit, so neither record was changed.")
+            return redirect("deposit_list")
+        sale.amount_paid = (sale.amount_paid or Decimal("0.00")) - payment.amount
+        deposit.delete()
+        payment.delete()
+        sale.balance_due = sale.final_total - sale.amount_paid
+        sale.is_fully_paid = sale.balance_due <= 0
+        sale.save(update_fields=["amount_paid", "balance_due", "is_fully_paid"])
+
+    messages.success(request, "Deposit deleted successfully.")
+    return redirect("deposit_list")
+
+
+@login_required
 def edit_deposit(request, pk):
+    def page_context(deposit, form, *, payment_link_missing=False):
+        sale_options = list(
+            Sale.objects.select_related("product").order_by("-sale_date", "-pk").values(
+                "id", "customer_id", "product__product_name", "balance_due"
+            )
+        )
+        for option in sale_options:
+            option["label"] = (
+                f"Sale #{option['id']} - {option['product__product_name']} - "
+                f"Balance UGX {option['balance_due']:,.2f}"
+            )
+        return {
+            "deposit": deposit,
+            "form": form,
+            "sale_options": sale_options,
+            "payment_link_missing": payment_link_missing,
+        }
 
-    deposit = get_object_or_404(Deposit,pk=pk)
-
-    customers = Customer.objects.all()
-
-    sales = Sale.objects.all()
-    sales = [sale for sale in sales if sale.final_total > sale.amount_paid]
-    for sale in sales:
-        sale.balance = sale.final_total - sale.amount_paid
-
-
-    if request.method == "POST":
-
-        deposit.customer_name = Customer.objects.get(id=request.POST["customer_name"])
-        
-        deposit.sale = Sale.objects.get(
-            id=request.POST["sale"]
+    if request.method == "GET":
+        deposit = get_object_or_404(
+            Deposit.objects.select_related("customer_name", "sale", "payment"), pk=pk
+        )
+        return render(
+            request,
+            "edit_deposit.html",
+            page_context(deposit, DepositEditForm(instance=deposit), payment_link_missing=not deposit.payment_id),
         )
 
-        deposit.amount = Decimal( request.POST.get("amount"))
+    with transaction.atomic():
+        deposit = get_object_or_404(Deposit.objects.select_for_update(), pk=pk)
+        payment = None
+        if deposit.payment_id:
+            payment = Payment.objects.select_for_update().filter(pk=deposit.payment_id).first()
 
-        deposit.payment_method = request.POST.get("payment_method")
+        requested_sale_id = request.POST.get("sale", "")
+        try:
+            requested_sale_id = int(requested_sale_id)
+        except (TypeError, ValueError):
+            requested_sale_id = None
+        sale_ids = {deposit.sale_id}
+        if requested_sale_id:
+            sale_ids.add(requested_sale_id)
+        locked_sales = {
+            sale.pk: sale
+            for sale in Sale.objects.select_for_update().filter(pk__in=sale_ids).order_by("pk")
+        }
+        old_sale = locked_sales.get(deposit.sale_id)
+        form = DepositEditForm(request.POST, instance=deposit)
 
-        deposit.save()
+        if payment is None:
+            form.add_error(None, "This deposit has no safely linked payment record and cannot be edited.")
+        elif old_sale is None:
+            form.add_error(None, "The sale attached to this deposit could not be found.")
+        elif (
+            payment.sale_id != deposit.sale_id
+            or payment.amount != deposit.amount
+            or payment.method != deposit.payment_method
+        ):
+            form.add_error(None, "The linked payment does not match this deposit. No changes were made.")
+        elif form.is_valid():
+            target_sale = locked_sales.get(form.cleaned_data["sale"].pk)
+            if target_sale is None:
+                form.add_error("sale", "The selected sale is no longer available. Please try again.")
+            else:
+                old_amount = payment.amount
+                new_amount = form.cleaned_data["amount"]
+                if target_sale.pk == old_sale.pk:
+                    target_sale.amount_paid = (target_sale.amount_paid or Decimal("0.00")) + new_amount - old_amount
+                else:
+                    old_sale.amount_paid = (old_sale.amount_paid or Decimal("0.00")) - old_amount
+                    target_sale.amount_paid = (target_sale.amount_paid or Decimal("0.00")) + new_amount
 
-        return redirect('deposit_list')
+                Payment.objects.filter(pk=payment.pk).update(
+                    sale=target_sale,
+                    amount=new_amount,
+                    method=form.cleaned_data["payment_method"],
+                )
+                deposit.customer_name = form.cleaned_data["customer_name"]
+                deposit.sale = target_sale
+                deposit.amount = new_amount
+                deposit.payment_method = form.cleaned_data["payment_method"]
+                deposit.save(update_fields=["customer_name", "sale", "amount", "payment_method"])
 
-    context = {
-        "deposit": deposit,
-        "customers": customers,
-        "sales":sales
-    }
+                affected_sales = {old_sale.pk: old_sale, target_sale.pk: target_sale}
+                for sale in affected_sales.values():
+                    sale.balance_due = sale.final_total - sale.amount_paid
+                    sale.is_fully_paid = sale.balance_due <= 0
+                    sale.save(update_fields=["amount_paid", "balance_due", "is_fully_paid"])
+                messages.success(request, "Deposit updated successfully.")
+                return redirect("deposit_list")
 
-    return render(request,"edit_deposit.html",context)
+    return render(
+        request,
+        "edit_deposit.html",
+        page_context(deposit, form, payment_link_missing=not deposit.payment_id),
+    )
 
 
 @login_required
 def admin_dashboard(request):
-    total_sales = Sale.objects.aggregate(Sum("final_total"))["final_total__sum"] or 0
-    total_payments = Payment.objects.aggregate(Sum("amount"))["amount__sum"] or 0
-    total_deposits = Deposit.objects.aggregate(Sum("amount"))["amount__sum"] or 0
-    customers = Customer.objects.count()
-    recent_sales = Sale.objects.all().order_by("-id")[:5]
-    recent_deposits = Deposit.objects.all().order_by("-date")[:5]
-    
+    kampala = ZoneInfo("Africa/Kampala")
+    today = timezone.localdate(timezone=kampala)
+    query = request.GET.get("q", "").strip()
+    sales = Sale.objects.select_related("customer", "product")
+    customers = Customer.objects.all()
+    deposits = Deposit.objects.select_related("customer_name", "sale")
+    if query:
+        sale_match = Q(customer__name__icontains=query)
+        deposit_match = Q(customer_name__name__icontains=query)
+        if query.isdigit():
+            sale_match |= Q(id=int(query))
+            deposit_match |= Q(sale__id=int(query))
+        sales = sales.filter(sale_match)
+        deposits = deposits.filter(deposit_match)
+        customers = customers.filter(Q(name__icontains=query) | Q(contact__icontains=query) | Q(email__icontains=query))
+
+    first_day = datetime.datetime.combine(today - timedelta(days=6), datetime.time.min, tzinfo=kampala)
+    tomorrow = datetime.datetime.combine(today + timedelta(days=1), datetime.time.min, tzinfo=kampala)
+    daily_rows = (Sale.objects.filter(sale_date__gte=first_day, sale_date__lt=tomorrow)
+                  .annotate(day=TruncDate("sale_date", tzinfo=kampala))
+                  .values("day").annotate(total=Sum("final_total")))
+    daily_totals = {row["day"]: row["total"] for row in daily_rows}
+    chart_days = [today - timedelta(days=offset) for offset in reversed(range(7))]
+    sales_chart = {"labels": [day.strftime("%a") for day in chart_days],
+                   "dates": [day.strftime("%d %b %Y") for day in chart_days],
+                   "values": [float(daily_totals.get(day, 0) or 0) for day in chart_days]}
+
+    method_rows = (Sale.objects.values("payment_method")
+                   .annotate(total=Sum("final_total"))
+                   .order_by("payment_method"))
+    method_labels = {"cash": "Cash", "mobile_money": "Mobile money", "credit": "Credit",
+                     "bank_transfer": "Bank transfer"}
+    method_colors = {"cash": "#ff8c00", "mobile_money": "#0d6efd", "credit": "#1a1a2e",
+                     "bank_transfer": "#64748b"}
+    payment_chart = {"labels": [], "values": [], "colors": []}
+    for row in method_rows:
+        key = row["payment_method"]
+        label = method_labels.get(key, "Not recorded")
+        color = method_colors.get(key, "#94a3b8")
+        if label in payment_chart["labels"]:
+            index = payment_chart["labels"].index(label)
+            payment_chart["values"][index] += float(row["total"] or 0)
+        else:
+            payment_chart["labels"].append(label)
+            payment_chart["values"].append(float(row["total"] or 0))
+            payment_chart["colors"].append(color)
+
+    low_stock = Stock.objects.filter(quantity__lt=30).order_by("quantity", "product_name")
+    top_products = (Stock.objects.annotate(sales_amount=Sum("sale__final_total"))
+                    .filter(sales_amount__isnull=False).order_by("-sales_amount", "product_name")[:3])
+    top_amount = top_products[0].sales_amount if top_products else 0
     context = {
-        "total_sales":total_sales,
-        "total_payments":total_payments,
-        "total_deposits":total_deposits,
-        "customers":customers,
-        "recent_sales":recent_sales,
-        "recent_deposits":recent_deposits
+        "total_sales": Sale.objects.aggregate(total=Sum("final_total"))["total"] or 0,
+        "total_deposits": Deposit.objects.aggregate(total=Sum("amount"))["total"] or 0,
+        "customer_count": Customer.objects.count(),
+        "low_stock_count": low_stock.count(),
+        "low_stock_items": low_stock[:8], "top_products": top_products,
+        "top_amount": top_amount or 1,
+        "recent_sales": sales.order_by("-sale_date")[:5],
+        "recent_deposits": deposits.order_by("-date")[:5],
+        "sales_chart": sales_chart, "payment_chart": payment_chart,
+        "today": today, "query": query, "matching_customers": customers[:8],
+        "user_display_name": request.user.get_full_name() or request.user.get_username(),
+        "active_admin_nav": "admin_dashboard",
     }
 
     return render(request, "admin_dashboard.html", context)
@@ -837,38 +1238,60 @@ def admin_dashboard(request):
 
 @login_required
 def reports_dashboard(request):
-    period = request.GET.get('period', '30')
+    period = request.GET.get("period", "30")
+    if period not in {"7", "30", "90"}:
+        period = "30"
     days = int(period)
-    start_date = timezone.now() - timedelta(days=days)
+    kampala = ZoneInfo("Africa/Kampala")
+    today = timezone.localdate(timezone=kampala)
+    start_day = today - timedelta(days=days - 1)
+    start_at = datetime.datetime.combine(start_day, datetime.time.min, tzinfo=kampala)
+    end_at = datetime.datetime.combine(today + timedelta(days=1), datetime.time.min, tzinfo=kampala)
 
-    
-    sales= Sale.objects.filter(sale_date__gte=start_date)
-    total_sales = sales.aggregate(total=Sum('final_total'))['total'] or 0
+    sales = Sale.objects.filter(sale_date__gte=start_at, sale_date__lt=end_at)
+    total_sales = sales.aggregate(total=Sum("final_total"))["total"] or 0
     total_transactions = sales.count()
-
-    
-    low_stock_items = Stock.objects.filter(quantity__lte=10)
-    total_stock_value = Stock.objects.aggregate(value=Sum('quantity') * Sum('unit_cost'))['value'] or 0
-
-    total_credit = SupplierCredit.objects.aggregate(total=Sum('amount_owed'))['total'] or 0
-    over_due_credit = SupplierCredit.objects.filter(due_date__lte=timezone.now(), is_cleared=False)
-
-    total_deposits = Deposit.objects.aggregate(total=Sum('amount'))['total'] or 0
-    active_depositors = Deposit.objects.values('customer_name').distinct().count()
-
-    context = {
-        'period': period,
-        'total_sales': total_sales,
-        'total_transactions': total_transactions,
-        'low_stock_items': low_stock_items,
-        'total_credit': total_credit,
-        'overdue_credit': over_due_credit,
-        'total_deposits': total_deposits,
-        'total_stock_value':total_stock_value,
-        'active_depositors': active_depositors,
-        'sales_by_day': sales.values('sale_date__date').annotate(total=Sum('final_total')).order_by('sale_date__date'),
+    daily_rows = (sales.annotate(day=TruncDate("sale_date", tzinfo=kampala))
+                  .values("day").annotate(total=Sum("final_total")).order_by("day"))
+    daily_totals = {row["day"]: row["total"] for row in daily_rows}
+    report_days = [start_day + timedelta(days=offset) for offset in range(days)]
+    sales_chart = {
+        "labels": [day.strftime("%d %b") for day in report_days],
+        "values": [float(daily_totals.get(day, 0) or 0) for day in report_days],
     }
-    return render(request, 'reports_dashboard.html', context)
 
+    low_stock_items = Stock.objects.filter(quantity__lte=10).order_by("quantity", "product_name")
+    open_credit = SupplierCredit.objects.filter(amount_paid__lt=F("amount_owed")).select_related("supplier", "stock").annotate(
+        outstanding_balance=ExpressionWrapper(F("amount_owed") - F("amount_paid"), output_field=DecimalField(max_digits=12, decimal_places=2))
+    ).order_by("due_date", "supplier__name")
+    supplier_credit = (Supplier.objects.annotate(credit_balance=Sum(
+        ExpressionWrapper(F("suppliercredit__amount_owed") - F("suppliercredit__amount_paid"), output_field=DecimalField(max_digits=12, decimal_places=2))
+    )).filter(credit_balance__gt=0).order_by("-credit_balance", "name"))
+    supplier_chart = {"labels": [supplier.name for supplier in supplier_credit],
+                      "values": [float(supplier.credit_balance) for supplier in supplier_credit]}
+    total_credit = open_credit.aggregate(total=Sum("outstanding_balance"))["total"] or 0
+    overdue_credit_count = sum(1 for credit in open_credit if credit.due_date < today)
+    for credit in open_credit:
+        credit.days_overdue = max((today - credit.due_date).days, 0)
 
-
+    total_deposits = Deposit.objects.aggregate(total=Sum("amount"))["total"] or 0
+    active_depositors = Deposit.objects.values("customer_name").distinct().count()
+    context = {
+        "period": period,
+        "total_sales": total_sales,
+        "total_transactions": total_transactions,
+        "sales_by_day": daily_rows,
+        "sales_chart": sales_chart,
+        "has_sales": total_transactions > 0,
+        "low_stock_items": low_stock_items,
+        "low_stock_count": low_stock_items.count(),
+        "total_credit": total_credit,
+        "overdue_credit_count": overdue_credit_count,
+        "supplier_credit": open_credit,
+        "supplier_chart": supplier_chart,
+        "total_deposits": total_deposits,
+        "active_depositors": active_depositors,
+        "today": today,
+        "active_admin_nav": "reports_dashboard",
+    }
+    return render(request, "reports_dashboard.html", context)

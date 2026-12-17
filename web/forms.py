@@ -2,7 +2,150 @@ from django import forms
 from decimal import Decimal
 import re
 
-from .models import Customer, Sale, Stock, Supplier, SupplierCredit
+from .models import Customer, Deposit, Sale, Stock, Supplier, SupplierCredit
+
+
+class CustomerCreateForm(forms.ModelForm):
+    email = forms.EmailField(
+        required=True,
+        widget=forms.EmailInput(attrs={
+            "class": "customer-input",
+            "autocomplete": "email",
+            "placeholder": "customer@example.com",
+        }),
+    )
+    contact = forms.CharField(
+        required=True,
+        max_length=20,
+        widget=forms.TelInput(attrs={
+            "class": "customer-input",
+            "autocomplete": "tel",
+            "placeholder": "+256700000000",
+        }),
+    )
+    address = forms.CharField(
+        required=True,
+        widget=forms.Textarea(attrs={
+            "class": "customer-input customer-address-input",
+            "autocomplete": "street-address",
+            "placeholder": "Enter full address",
+            "rows": 4,
+        }),
+    )
+
+    class Meta:
+        model = Customer
+        fields = ["name", "nin", "email", "contact", "address", "is_credit_customer"]
+        widgets = {
+            "name": forms.TextInput(attrs={
+                "class": "customer-input",
+                "autocomplete": "name",
+                "placeholder": "Enter customer name",
+            }),
+            "nin": forms.TextInput(attrs={
+                "class": "customer-input",
+                "autocomplete": "off",
+                "placeholder": "Enter customer NIN",
+                "maxlength": 20,
+            }),
+            "is_credit_customer": forms.CheckboxInput(attrs={
+                "class": "credit-checkbox-input",
+            }),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise forms.ValidationError("Customer name is required.")
+        return name
+
+    def clean_nin(self):
+        nin = self.cleaned_data["nin"].strip().upper()
+        if not re.fullmatch(r"C[FM][A-Z0-9]{12}", nin):
+            raise forms.ValidationError("Enter a valid Ugandan NIN (CF or CM followed by 12 letters or numbers).")
+        return nin
+
+    def clean_contact(self):
+        contact = self.cleaned_data["contact"].strip()
+        if not re.fullmatch(r"(?:\+256|256|0)7\d{8}", contact):
+            raise forms.ValidationError("Enter a valid Ugandan phone number.")
+        return contact
+
+    def clean_address(self):
+        address = self.cleaned_data["address"].strip()
+        if not address:
+            raise forms.ValidationError("Customer address is required.")
+        return address
+
+
+class CustomerEditForm(forms.ModelForm):
+    email = forms.EmailField(
+        required=True,
+        widget=forms.EmailInput(attrs={
+            "class": "customer-input",
+            "autocomplete": "email",
+            "placeholder": "customer@example.com",
+        }),
+    )
+    contact = forms.CharField(
+        required=True,
+        max_length=20,
+        widget=forms.TelInput(attrs={
+            "class": "customer-input",
+            "autocomplete": "tel",
+            "placeholder": "+256701234567",
+        }),
+    )
+
+    class Meta:
+        model = Customer
+        fields = ["name", "nin", "email", "contact", "address", "is_credit_customer"]
+        widgets = {
+            "name": forms.TextInput(attrs={
+                "class": "customer-input",
+                "autocomplete": "name",
+                "placeholder": "Enter the customer's name",
+            }),
+            "nin": forms.TextInput(attrs={
+                "class": "customer-input",
+                "autocomplete": "off",
+                "placeholder": "e.g. CF123456789012",
+                "maxlength": 20,
+            }),
+            "address": forms.Textarea(attrs={
+                "class": "customer-input customer-address-input",
+                "autocomplete": "street-address",
+                "placeholder": "Enter the customer's address",
+                "rows": 4,
+            }),
+            "is_credit_customer": forms.CheckboxInput(attrs={
+                "class": "credit-checkbox-input",
+            }),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise forms.ValidationError("Customer name is required.")
+        return name
+
+    def clean_nin(self):
+        nin = self.cleaned_data["nin"].strip().upper()
+        if not re.fullmatch(r"C[FM][A-Z0-9]{12}", nin):
+            raise forms.ValidationError("Enter a valid Ugandan NIN (CF or CM followed by 12 letters or numbers).")
+        return nin
+
+    def clean_contact(self):
+        contact = self.cleaned_data["contact"].strip()
+        if not re.fullmatch(r"(?:\+256|256|0)7\d{8}", contact):
+            raise forms.ValidationError("Enter a valid Ugandan phone number.")
+        return contact
+
+    def clean_address(self):
+        address = self.cleaned_data["address"].strip()
+        if not address:
+            raise forms.ValidationError("Customer address is required.")
+        return address
 
 
 class SupplierForm(forms.ModelForm):
@@ -252,7 +395,6 @@ class AddSaleForm(forms.Form):
         self.fields["product"].label_from_instance = (
             lambda stock: f"{stock.product_name} ({stock.quantity} available)"
         )
-
     def clean_quantity_sold(self):
         quantity_sold = self.cleaned_data["quantity_sold"]
         if quantity_sold < 1:
@@ -282,6 +424,69 @@ class AddSaleForm(forms.Form):
                 f"Only {product.quantity} items available.",
             )
 
+        return cleaned_data
+
+
+class DepositEditForm(forms.ModelForm):
+    customer_name = forms.ModelChoiceField(
+        queryset=Customer.objects.all(),
+        label="Customer",
+        error_messages={"required": "Choose a customer."},
+    )
+    sale = forms.ModelChoiceField(
+        queryset=Sale.objects.none(),
+        label="Sale",
+        error_messages={
+            "required": "Choose a sale for this customer.",
+            "invalid_choice": "Choose a sale belonging to the selected customer.",
+        },
+    )
+    amount = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        error_messages={
+            "required": "Enter the deposit amount.",
+            "invalid": "Enter a valid amount with up to two decimal places.",
+            "min_value": "The deposit must be greater than zero.",
+        },
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01", "inputmode": "decimal"}),
+    )
+    payment_method = forms.ChoiceField(
+        choices=Deposit.PAYMENT_METHOD_CHOICES,
+        label="Payment method",
+        error_messages={"required": "Choose a payment method."},
+    )
+
+    class Meta:
+        model = Deposit
+        fields = ["customer_name", "sale", "amount", "payment_method"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        customer_id = self.data.get("customer_name") if self.is_bound else self.instance.customer_name_id
+        sales = Sale.objects.select_related("customer", "product").order_by("-sale_date", "-pk")
+        self.fields["sale"].queryset = sales.filter(customer_id=customer_id) if customer_id else sales.none()
+        self.fields["sale"].empty_label = "Select a sale"
+        self.fields["sale"].label_from_instance = lambda sale: (
+            f"Sale #{sale.pk} - {sale.product.product_name} - Balance UGX {sale.balance_due:,.2f}"
+        )
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "deposit-field-control")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        customer = cleaned_data.get("customer_name")
+        sale = cleaned_data.get("sale")
+        amount = cleaned_data.get("amount")
+        if customer and sale and sale.customer_id != customer.pk:
+            self.add_error("sale", "The selected sale does not belong to this customer.")
+        if sale and amount is not None:
+            available = sale.balance_due or Decimal("0.00")
+            if self.instance.pk and sale.pk == self.instance.sale_id:
+                available += self.instance.amount
+            if amount > available:
+                self.add_error("amount", f"Amount cannot exceed the available balance of UGX {available:,.2f}.")
         return cleaned_data
 
 
@@ -373,8 +578,10 @@ class EditSaleForm(forms.Form):
         }),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, can_view_cost=True, **kwargs):
         super().__init__(*args, **kwargs)
+        if not can_view_cost:
+            self.fields.pop("unit_cost_price", None)
         self.fields["customer"].queryset = Customer.objects.all()
         self.fields["product"].queryset = Stock.objects.all()
         self.fields["product"].label_from_instance = (

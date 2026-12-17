@@ -452,6 +452,13 @@ class SupplierCredit(models.Model):
     
 class Deposit(models.Model):
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE)
+    payment = models.OneToOneField(
+        Payment,
+        on_delete=models.PROTECT,
+        related_name="deposit",
+        null=True,
+        blank=True,
+    )
     PAYMENT_METHOD_CHOICES = [
         ('cash', 'Cash'),
         ('mobile_money', 'Mobile Money'),
