@@ -1,276 +1,95 @@
 {% extends 'base.html' %}
-{% load humanize %}
-{% load static %}
+{% load static humanize %}
 
-{% block title %}
-  Edit Sale | Inventory Manager
-{% endblock %}
-
+{% block title %}Edit Sale | Nyondo General Hardware{% endblock %}
+{% block sidebar %}{% endblock %}
 {% block sidenav %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">{% endblock %}
 
-{% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}">
-{% endblock %}
-   
 {% block content %}
+<main class="edit-sale-page" data-original-quantity="{{ sale.quantity_sold }}" data-original-product="{{ sale.product_id }}" data-current-transport="{{ sale.transport_fee }}">
+    <header class="edit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'admin_dashboard' %}">Home</a><span aria-hidden="true">›</span><a href="{% url 'sale_dashboard' %}">Sales</a><span aria-hidden="true">›</span><a href="{% url 'sale_details' sale.id %}">Sale Details</a><span aria-hidden="true">›</span><span aria-current="page">Edit Sale</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div><p class="edit-eyebrow">TRANSACTION #{{ sale.id }}</p><h1>Edit <span>Sale</span></h1><p class="edit-hero-description">Update transaction information, manage payment details and review changes before saving.</p></div>
+            <a class="edit-back-link" href="{% url 'sale_details' sale.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>Back to Sale Details</a>
+        </div>
+    </header>
 
-    <div class="container">
-      <div class="form-header">
-        <h2>Edit Sale</h2>
-      </div>
+    {% if messages %}<div class="edit-messages" aria-live="polite">{% for message in messages %}<div class="edit-message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 
-      <form method="POST" action="{% url 'edit_sale' sale.id %}">
+    <form class="edit-workspace" id="edit-sale-form" method="post" action="{% url 'edit_sale' sale.id %}" novalidate>
         {% csrf_token %}
+        <div class="edit-form-column">
+            {% if form.non_field_errors %}<div class="edit-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
 
-        {% if messages %}
-          {% for message in messages %}
-            <div class="message {{ message.tags }}">{{ message }}</div>
-          {% endfor %}
-        {% endif %}
+            <section class="edit-card" aria-labelledby="edit-customer-heading">
+                <header class="edit-section-heading"><span class="edit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6"/></svg></span><div><h2 id="edit-customer-heading">Customer &amp; Product</h2><p>Choose the customer and item for this existing transaction.</p></div></header>
+                <div class="edit-field-grid">
+                    <div class="edit-field{% if form.customer.errors %} has-error{% endif %}"><label for="{{ form.customer.id_for_label }}">Customer <span>*</span></label><select name="customer" id="{{ form.customer.id_for_label }}" required><option value="">Select Customer</option>{% for customer in customers %}<option value="{{ customer.id }}"{% if form.customer.value|stringformat:'s' == customer.id|stringformat:'s' %} selected{% endif %}>{{ customer.name }}</option>{% endfor %}</select>{% for error in form.customer.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field{% if form.product.errors %} has-error{% endif %}"><label for="id_product">Product <span>*</span></label><select name="product" id="id_product" required><option value="">Select Product</option>{% for option in stock_options %}<option value="{{ option.stock.id }}" data-selling="{{ option.stock.selling_price }}" data-stock="{{ option.available }}"{% if can_view_cost %} data-cost="{{ option.stock.unit_cost }}"{% endif %}{% if form.product.value|stringformat:'s' == option.stock.id|stringformat:'s' %} selected{% endif %}>{{ option.stock.product_name }} ({{ option.available }} available for this edit)</option>{% endfor %}</select>{% for error in form.product.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="stock-feedback" id="edit-stock-feedback" aria-live="polite">Available stock includes this sale's original quantity.</small></div>
+                </div>
+            </section>
 
-        {% if form.non_field_errors %}
-          <div class="form-errors">
-            {% for error in form.non_field_errors %}
-              <p>{{ error }}</p>
-            {% endfor %}
-          </div>
-        {% endif %}
+            <section class="edit-card" aria-labelledby="edit-pricing-heading">
+                <header class="edit-section-heading"><span class="edit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><h2 id="edit-pricing-heading">Pricing &amp; Delivery</h2><p>Review sale pricing and delivery details.</p></div></header>
+                <div class="edit-field-grid">
+                    <div class="edit-field{% if form.quantity_sold.errors %} has-error{% endif %}"><label for="{{ form.quantity_sold.id_for_label }}">Quantity Sold <span>*</span></label>{{ form.quantity_sold }}{% for error in form.quantity_sold.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field{% if form.unit_selling_price.errors %} has-error{% endif %}"><label for="{{ form.unit_selling_price.id_for_label }}">Unit Selling Price <span>*</span></label><div class="edit-money-input"><span>UGX</span>{{ form.unit_selling_price }}</div>{% for error in form.unit_selling_price.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    {% if can_view_cost %}<div class="edit-field{% if form.unit_cost_price.errors %} has-error{% endif %}"><label for="{{ form.unit_cost_price.id_for_label }}">Unit Cost Price <span>*</span><small class="access-note">Admin / manager</small></label><div class="edit-money-input"><span>UGX</span>{{ form.unit_cost_price }}</div>{% for error in form.unit_cost_price.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endif %}
+                    <div class="edit-field{% if form.distance_km.errors %} has-error{% endif %}"><label for="{{ form.distance_km.id_for_label }}">Distance (KM)</label>{{ form.distance_km }}{% for error in form.distance_km.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                </div>
+                <div class="delivery-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7zM7.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg><span>Transport charges use the shop's current delivery rule.</span></div>
+            </section>
 
-        <div class="row-2col">
-          <div class="form-group{% if form.customer.errors %} has-error{% endif %}">
-            <label>Customer *</label>
-            <select name="customer">
-              {% for customer in customers %}
-              <option
-                value="{{ customer.id }}" {% if form.customer.value|stringformat:"s" == customer.id|stringformat:"s" or sale.customer.id == customer.id %}selected{% endif %}
-              >
-                {{ customer.name }}
-              </option>
-              {% endfor %}
-            </select>
-            {% if form.customer.errors %}
-              {% for error in form.customer.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
+            <section class="edit-card" aria-labelledby="edit-payment-heading">
+                <header class="edit-section-heading"><span class="edit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span><div><h2 id="edit-payment-heading">Payment Information</h2><p>Update the transaction's payment details.</p></div></header>
+                <div class="edit-field-grid">
+                    <div class="edit-field{% if form.payment_method.errors %} has-error{% endif %}"><label for="{{ form.payment_method.id_for_label }}">Payment Method</label>{{ form.payment_method }}{% for error in form.payment_method.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field{% if form.amount_paid.errors %} has-error{% endif %}"><label for="{{ form.amount_paid.id_for_label }}">Amount Paid</label><div class="edit-money-input"><span>UGX</span>{{ form.amount_paid }}</div>{% for error in form.amount_paid.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field{% if form.due_date.errors %} has-error{% endif %}"><label for="{{ form.due_date.id_for_label }}">Due Date (For Credit)</label>{{ form.due_date }}{% for error in form.due_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                </div>
+                <label class="paid-checkbox" for="{{ form.is_fully_paid.id_for_label }}">{{ form.is_fully_paid }}<span><strong>Is Fully Paid</strong><small>Mark when the customer has cleared the total amount.</small></span></label>
+            </section>
 
-          <div class="form-group{% if form.product.errors %} has-error{% endif %}">
-            <label>Product *</label>
-            <select name="product">
-              {% for stock in stocks %}
-              <option
-                value="{{ stock.id }}" {% if form.product.value|stringformat:"s" == stock.id|stringformat:"s" or sale.product.id == stock.id %}selected{% endif %}
-              >
-                {{ stock.product_name }} (Available: {{ stock.quantity }})
-              </option>
-              {% endfor %}
-            </select>
-            {% if form.product.errors %}
-              {% for error in form.product.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
+            <section class="edit-card" aria-labelledby="edit-additional-heading">
+                <header class="edit-section-heading"><span class="edit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span><div><h2 id="edit-additional-heading">Additional Information</h2><p>Keep the sales record clear for your team.</p></div></header>
+                <div class="edit-field-grid">
+                    <div class="edit-field{% if form.sold_by.errors %} has-error{% endif %}"><label for="{{ form.sold_by.id_for_label }}">Sold By (Staff)</label>{{ form.sold_by }}{% for error in form.sold_by.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field{% if form.sale_date.errors %} has-error{% endif %}"><label for="{{ form.sale_date.id_for_label }}">Sale Date</label>{{ form.sale_date }}{% for error in form.sale_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    <div class="edit-field edit-notes-field{% if form.notes.errors %} has-error{% endif %}"><label for="{{ form.notes.id_for_label }}">Notes / Reference</label>{{ form.notes }}{% for error in form.notes.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                </div>
+            </section>
+
+            <div class="edit-form-actions"><a class="edit-cancel" href="{% url 'sale_details' sale.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>Cancel</a><button class="edit-submit" id="update-sale-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Update Sale Transaction</span></button></div>
         </div>
 
-        <div class="row-2col">
-          <div class="form-group{% if form.quantity_sold.errors %} has-error{% endif %}">
-            <label>Quantity Sold *</label>
-            <input
-              type="text"
-              name="quantity_sold"
-              value="{{ form.quantity_sold.value|default:sale.quantity_sold }}"
-              placeholder="e.g., 5"
-            />
-            {% if form.quantity_sold.errors %}
-              {% for error in form.quantity_sold.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
+        <aside class="edit-side-column" aria-label="Sale summary and stock information">
+            <section class="edit-summary-card" aria-labelledby="edit-summary-heading">
+                <header><span class="summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg></span><div><h2 id="edit-summary-heading">Sale Summary</h2><p>Preview of this transaction</p></div></header>
+                <div class="summary-body">
+                    <div class="summary-selected"><small>Product</small><strong id="edit-summary-product">{{ sale.product.product_name }}</strong></div>
+                    <div class="summary-line"><span>Quantity</span><strong id="edit-summary-quantity">{{ sale.quantity_sold|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Unit selling price</span><strong id="edit-summary-unit-price">UGX {{ sale.unit_selling_price|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Subtotal</span><strong id="edit-summary-subtotal">UGX {{ sale.subtotal|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Transport charges</span><strong id="edit-summary-transport">UGX {{ sale.transport_fee|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-total"><span>Final Total</span><strong id="edit-summary-total">UGX {{ sale.final_total|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-line paid-line"><span>Amount paid</span><strong id="edit-summary-paid">UGX {{ sale.amount_paid|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-line balance-line"><span>Outstanding balance</span><strong id="edit-summary-balance">UGX {{ sale.balance_due|floatformat:0|intcomma }}</strong></div>
+                    <div class="summary-status"><span>Payment status</span><strong id="edit-summary-status" class="status-badge">Calculating…</strong></div>
+                </div>
+                <p class="summary-note">Final prices, stock and balances are validated by the system when you save.</p>
+            </section>
 
-          <div class="form-group{% if form.unit_selling_price.errors %} has-error{% endif %}">
-            <label>Unit Selling Price *</label>
-            <input
-              type="text"
-              name="unit_selling_price"
-              value="{{ form.unit_selling_price.value|default:sale.unit_selling_price }}"
-              placeholder="UGX 0.00"
-            />
-            {% if form.unit_selling_price.errors %}
-              {% for error in form.unit_selling_price.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-        </div>
+            <section class="edit-stock-card" aria-labelledby="edit-stock-heading"><header><span class="stock-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/></svg></span><h2 id="edit-stock-heading">Stock Information</h2></header><div class="stock-info-row"><span>Selected product</span><strong id="edit-stock-product">{{ sale.product.product_name }}</strong></div><div class="stock-info-row"><span>Available for this edit</span><strong id="edit-stock-available">—</strong></div><div class="stock-info-row"><span>Original quantity</span><strong>{{ sale.quantity_sold|intcomma }}</strong></div><div class="stock-info-row"><span>New quantity</span><strong id="edit-stock-new-quantity">{{ sale.quantity_sold|intcomma }}</strong></div><div class="stock-info-row stock-adjustment"><span>Expected stock adjustment</span><strong id="edit-stock-adjustment">No change</strong></div><p>Only the quantity difference is applied when this existing sale is saved.</p></section>
 
-        
-        <div class="row-2col">
-          <div class="form-group{% if form.unit_cost_price.errors %} has-error{% endif %}">
-            <label>Unit Cost Price *</label>
-            <input
-              type="text"
-              name="unit_cost_price"
-              value="{{ form.unit_cost_price.value|default:sale.unit_cost_price }}"
-              placeholder="Cost per item (for profit tracking)"
-            />
-            {% if form.unit_cost_price.errors %}
-              {% for error in form.unit_cost_price.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
+            <section class="edit-guidance"><h2>Editing this sale</h2><p>This form updates sale #{{ sale.id }}. It does not create a new sale.</p><p>Stock availability includes the units already assigned to this transaction.</p></section>
+        </aside>
+    </form>
+</main>
+<script src="{% static 'js/edit_sale.js' %}?v=1" defer></script>
+{% endblock %}
 
-          <div class="form-group{% if form.distance_km.errors %} has-error{% endif %}">
-            <label>Distance (km)</label>
-            <input
-              type="text"
-              name="distance_km"
-              value="{{ form.distance_km.value|default:sale.distance_km|default:'0' }}"
-              placeholder="Additional delivery cost"
-            />
-            {% if form.distance_km.errors %}
-              {% for error in form.distance_km.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="row-2col">
-          <div class="form-group{% if form.payment_method.errors %} has-error{% endif %}">
-            <label>Payment Method</label>
-            <select name="payment_method">
-              <option
-                value="cash" {% if form.payment_method.value|stringformat:"s" == 'cash' or sale.payment_method == 'cash' %}selected{% endif %}
-              >
-                Cash
-              </option>
-              <option
-                value="mobile_money" {% if form.payment_method.value|stringformat:"s" == 'mobile_money' or sale.payment_method == 'mobile_money' %}selected{% endif %}
-              >
-                Mobile Money
-              </option>
-              <option
-                value="bank_transfer" {% if form.payment_method.value|stringformat:"s" == 'bank_transfer' or sale.payment_method == 'bank_transfer' %}selected{% endif %}
-              >
-                Bank Transfer
-              </option>
-              <option
-                value="credit" {% if form.payment_method.value|stringformat:"s" == 'credit' or sale.payment_method == 'credit' %}selected{% endif %}
-              >
-                Credit
-              </option>
-            </select>
-            {% if form.payment_method.errors %}
-              {% for error in form.payment_method.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-
-          <div class="form-group{% if form.sold_by.errors %} has-error{% endif %}">
-            <label>Sold By (Staff)</label>
-            <input
-              type="text"
-              name="sold_by"
-              value="{{ form.sold_by.value|default:sale.sold_by|default:'' }}"
-              placeholder="Salesperson name"
-            />
-            {% if form.sold_by.errors %}
-              {% for error in form.sold_by.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="row-2col">
-          <div class="form-group{% if form.sale_date.errors %} has-error{% endif %}">
-            <label>Sale Date</label>
-            <input
-              type="date"
-              name="sale_date"
-              value="{{ form.sale_date.value|default:sale.sale_date|date:'Y-m-d' }}"
-            />
-            <div class="field-hint">Date of transaction</div>
-            {% if form.sale_date.errors %}
-              {% for error in form.sale_date.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-
-          <div class="form-group{% if form.due_date.errors %} has-error{% endif %}">
-            <label>Due Date (for Credit)</label>
-            <input
-              type="date"
-              name="due_date"
-              value="{{ form.due_date.value|default:sale.due_date|date:'Y-m-d' }}"
-            />
-            <div class="field-hint">Optional if payment method is credit</div>
-            {% if form.due_date.errors %}
-              {% for error in form.due_date.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="row-2col">
-          <div class="form-group{% if form.amount_paid.errors %} has-error{% endif %}">
-            <label> Amount Paid</label>
-            <input
-              type="text"
-              name="amount_paid"
-              value="{{ form.amount_paid.value|default:sale.amount_paid|default:'0' }}"
-              placeholder="Partial or full payment"
-            />
-            <div class="field-hint">Leave as 0 for full credit</div>
-            {% if form.amount_paid.errors %}
-              {% for error in form.amount_paid.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-          <div class="form-group{% if form.notes.errors %} has-error{% endif %}">
-            <label>Notes / Reference</label>
-            <textarea
-              name="notes"
-              rows="2"
-              placeholder="Special instructions, discount, comments..."
-            >{{ form.notes.value|default:sale.notes|default:'' }}</textarea>
-            {% if form.notes.errors %}
-              {% for error in form.notes.errors %}
-                <small class="field-error">{{ error }}</small>
-              {% endfor %}
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="checkbox-group">
-          <input
-            type="checkbox"
-            name="is_fully_paid"
-            id="isFullyPaid" {% if form.is_fully_paid.value or sale.is_fully_paid %}checked{% endif %}
-          />
-          <label for="isFullyPaid"> Is Fully Paid</label>
-          <span class="helper-text"
-            >Mark when customer has cleared total amount</span
-          >
-        </div>
-
-        <button type="submit"><span>✓</span> Update Sale Transaction</button>
-      </form>
-
-      
-      <div class="form-footer-note">
-         Consistent with stock management | All fields marked * are required.
-        Credit sales will reflect pending balance in Sales List. Check 'Is Fully
-        Paid' when payment is complete.
-      </div>
-    </div>
-    {% endblock %}
- 
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}

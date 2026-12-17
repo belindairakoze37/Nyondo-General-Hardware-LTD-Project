@@ -1,135 +1,101 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load humanize %}
+{% load static humanize %}
 
-{% block title %}
-    Sale Details | Dashboard
-{% endblock %}
-
+{% block title %}Sale Details | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/sale_details.css' %}?v=2">{% endblock %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/sale_details.css' %}">
-{% endblock %}
-    
 {% block content %}
-   
-<div class="details-container">
-    <div class="card">
-        <div class="card-header">
-            <h1>Sale Details</h1>
+<main class="sale-details-page">
+    <header class="details-hero">
+        <nav class="details-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'sale_dashboard' %}">Sales</a><span aria-hidden="true">›</span><span aria-current="page">Sale Details</span>
+        </nav>
+        <div class="details-hero-copy">
+            <div><h1>Sale <span>Details</span></h1><p>View detailed information about this sale transaction.</p></div>
         </div>
-        <div class="card-content">
+    </header>
 
-            <div class="detail-grid">
-                <div class="detail-row">
-                    <div class="label"> SALE ID</div>
-                    <div class="value">{{ sale.id }}</div>
+    <section class="transaction-card" aria-labelledby="transaction-heading">
+        <header class="transaction-card-header">
+            <span class="transaction-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span>
+            <div><h2 id="transaction-heading">Transaction Information</h2><p>Sale reference #{{ sale.id }}</p></div>
+            <span class="status-badge {{ payment_status_class }}">{{ payment_status }}</span>
+        </header>
+
+        <div class="transaction-content">
+            <div class="people-product-grid">
+                <section class="info-tile" aria-labelledby="customer-information-heading">
+                    <div class="tile-heading"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg></span><h3 id="customer-information-heading">Customer Information</h3></div>
+                    <strong class="tile-primary">{{ sale.customer.name|default:"Walk-in Customer" }}</strong>
+                    {% if sale.customer %}
+                        <span class="tile-secondary">{{ sale.customer.contact|default:"No phone recorded" }}</span>
+                        {% if sale.customer.is_credit_customer %}<span class="customer-badge">Credit customer</span>{% else %}<span class="customer-badge standard">Non-credit customer</span>{% endif %}
+                    {% else %}<span class="tile-secondary">No customer record is linked to this sale.</span>{% endif %}
+                </section>
+                <section class="info-tile" aria-labelledby="product-information-heading">
+                    <div class="tile-heading"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/></svg></span><h3 id="product-information-heading">Product Information</h3></div>
+                    <strong class="tile-primary">{{ sale.product.product_name }}</strong>
+                    <span class="tile-secondary">{{ sale.product.get_category_display|default:sale.product.category }}{% if sale.product.unit %} · {{ sale.product.get_unit_display }}{% endif %}</span>
+                    <span class="stock-current">{{ sale.product.quantity|intcomma }} {{ sale.product.get_unit_display|lower }} currently in stock</span>
+                </section>
+            </div>
+
+            <section class="sale-breakdown" aria-labelledby="sale-breakdown-heading">
+                <div class="subsection-heading"><h3 id="sale-breakdown-heading">Sale Breakdown</h3><span>Amounts in UGX</span></div>
+                <div class="breakdown-grid">
+                    <div class="breakdown-item"><span class="breakdown-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="breakdown-label">Quantity</span><strong>{{ sale.quantity_sold|intcomma }} <small>units</small></strong></div>
+                    <div class="breakdown-item"><span class="breakdown-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="breakdown-label">Unit selling price</span><strong>UGX {{ sale.unit_selling_price|floatformat:0|intcomma }}</strong></div>
+                    <div class="breakdown-item"><span class="breakdown-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-4 3 3 5-6"/></svg></span><span class="breakdown-label">Subtotal</span><strong>UGX {{ sale.subtotal|floatformat:0|intcomma }}</strong></div>
+                    <div class="breakdown-item"><span class="breakdown-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7zM7.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></span><span class="breakdown-label">Transport charges</span><strong>UGX {{ sale.transport_fee|floatformat:0|intcomma }}</strong></div>
                 </div>
-                <div class="detail-row">
-                    <div class="label"> CUSTOMER</div>
-                    <div class="value">{{ sale.customer.name }}</div>
-                </div>
-                <div class="detail-row">
-                    <div class="label"> PRODUCT</div>
-                    <div class="value">{{ sale.product.product_name }}</div>
-                </div>
-            </div>
+                <div class="distance-note">Delivery distance: <strong>{{ sale.distance_km|default:0 }} km</strong></div>
+            </section>
 
-            <div class="divider-light"></div>
-            <div class="detail-group-subtitle"> Transaction Details</div>
+            <section class="grand-total" aria-label="Final sale total">
+                <span class="total-calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></svg></span>
+                <div><span>Total Amount</span><strong>UGX {{ sale.final_total|floatformat:0|intcomma }}</strong></div>
+            </section>
 
-            <div class="detail-row">
-                <div class="label"> Quantity Sold</div>
-                <div class="value">{{ sale.quantity_sold }} units</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Unit Selling Price</div>
-                <div class="value money-value">{{ sale.unit_selling_price |intcomma}}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Unit Cost Price</div>
-                <div class="value money-value">{{ sale.unit_cost_price |intcomma}}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Transport Fee</div>
-                <div class="value money-value">{{ sale.transport_fee |intcomma}}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Amount Paid</div>
-                <div class="value money-value">{{ sale.amount_paid |intcomma}}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Balance Due</div>
-                <div class="value money-value">{{ sale.balance_due |intcomma}}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Final Total</div>
-                <div class="value money-value">{{ sale.final_total |intcomma}}</div>
-            </div>
-
-            <div class="divider-light"></div>
-            <div class="detail-group-subtitle"> Profitability</div>
-            <div class="detail-row">
-                <div class="label"> Profit</div>
-                <div class="value profit-value money-value">+ {{ sale.profit |intcomma}}</div>
-            </div>
-
-            <div class="divider-light"></div>
-            <div class="detail-group-subtitle"> Payment & Meta</div>
-
-            <div class="detail-row">
-                <div class="label"> Payment Method</div>
-                <div class="value special">{{ sale.payment_method }}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label">Sold By</div>
-                <div class="value special">{{ sale.sold_by }}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Sale Date</div>
-                <div class="value">{{ sale.sale_date }}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Distance</div>
-                <div class="value">{{ sale.customer.distance_km }}</div>
-            </div>
-            <div class="detail-row">
-                <div class="label"> Payment Status</div>
-                <div class="value">
-                    {% if sale.is_fully_paid %}
-                        <span class="paid-badge">✓ Fully Paid</span>
-                    {% else %}
-                        <span class="pending-badge">⚠ Pending Balance</span>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="detail-row notes-row">
-                <div class="label"> Notes</div>
-                <div class="value">
-                    {% if sale.notes %}
-                        {{ sale.notes }}
-                    {% else %}
-                        <span style="color: #94a3b8; font-style: italic;">No additional notes</span>
-                    {% endif %}
-                </div>
-            </div>
-
-            
-            <div class="action-buttons">
-        
-                <a href="{% url 'edit_sale' sale.id %}" class="btn btn-secondary">
-                     Edit Sale
-                </a>
-    
-            </div>
         </div>
+    </section>
+
+    <div class="details-panels">
+        <section class="detail-panel payment-panel" aria-labelledby="payment-info-heading">
+            <header><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span><h2 id="payment-info-heading">Payment Information</h2></header>
+            <div class="panel-rows">
+                <div><span>Payment method</span><strong>{{ sale.get_payment_method_display }}</strong></div>
+                <div><span>Amount paid</span><strong>UGX {{ sale.amount_paid|floatformat:0|intcomma }}</strong></div>
+                <div class="balance-row"><span>Outstanding balance</span><strong class="balance-amount {% if balance_due_display <= 0 %}balance-clear{% elif payment_status_class == 'overdue' %}balance-overdue{% else %}balance-due{% endif %}">UGX {{ balance_due_display|floatformat:0|intcomma }}</strong></div>
+                <div><span>Payment status</span><strong><span class="status-badge {{ payment_status_class }}">{{ payment_status }}</span></strong></div>
+            </div>
+        </section>
+
+        <section class="detail-panel other-panel" aria-labelledby="other-info-heading">
+            <header><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><h2 id="other-info-heading">Other Details</h2></header>
+            <div class="panel-rows">
+                <div><span>Sale date</span><strong>{{ local_sale_time|date:"j M Y" }}</strong></div>
+                <div><span>Sale time (Kampala)</span><strong>{{ local_sale_time|time:"g:i A" }}</strong></div>
+                <div><span>Sold by</span><strong>{{ sale.sold_by|default:"Not recorded" }}</strong></div>
+                {% if due_date_local %}<div><span>Due date</span><strong>{{ due_date_local|date:"j M Y" }}</strong></div>{% endif %}
+                <div class="notes-detail"><span>Notes / reference</span><strong>{{ sale.notes|default:"No notes recorded"|linebreaksbr }}</strong></div>
+            </div>
+        </section>
     </div>
-    <div style="margin-top: 20px; text-align: right; font-size: 0.7rem; color: #6b7c8f; font-weight: 400; max-width: 900px; margin-left: auto; margin-right: auto;">
-        Fully paid sales show green badge • Pending indicates outstanding balance
+
+    {% if can_view_cost %}
+    <section class="detail-panel profit-panel" aria-labelledby="profitability-heading">
+        <header><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 4 4 6-7"/></svg></span><h2 id="profitability-heading">Profitability</h2></header>
+        <div class="profit-values"><div><span>Unit cost price</span><strong>UGX {{ sale.unit_cost_price|floatformat:0|intcomma }}</strong></div><div><span>Gross profit</span><strong>UGX {{ sale.profit|floatformat:0|intcomma }}</strong></div></div>
+    </section>
+    {% endif %}
+
+    <div class="details-actions" aria-label="Sale actions">
+        <a class="action-edit" href="{% url 'edit_sale' sale.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>Edit Sale</a>
+        <a class="action-print" href="{% url 'sale_receipt' sale.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6zM18 12h.01"/></svg>Print Receipt</a>
     </div>
-</div>
+</main>
 {% endblock %}
+
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}

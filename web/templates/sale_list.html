@@ -1,104 +1,70 @@
 {% extends 'base.html' %}
+{% load static humanize %}
 
-{% load static %}
-
-{% load humanize %}
-
-{% block title %}
-    Sales List
-{% endblock %}
+{% block title %}Sales List | Nyondo General Hardware{% endblock %}
 
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/sale_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sale_list.css' %}?v=4">
 {% endblock %}
 
 {% block content %}
-
-
-<div class="sales-container">
-    <div class="stats-badge">
-        <h1> Sales List</h1>
-        <div class="sales-summary">
-             Track payments · Manage transactions
+<main class="sales-page">
+    <header class="sales-heading">
+        <div>
+            <h1>Sales <span>List</span></h1>
+            <p class="sales-subtitle">Track payments and manage transactions</p>
         </div>
-    </div>
-    
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>Customer</th>
-                    <th>Product</th>
-                    <th>Unit Cost</th>
-                    <th>Quantity</th>
-                    <th>Unit Price</th>
-                    <th>Sub Total</th>
-                    <th>Paid</th>
-                    <th>Transport</th>
-                    <th>Final Total</th>
-                    <th>Balance</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for sale in sales %}
-                <tr>
-                    <td>{{ sale.customer.name }}</td>
-                    <td>{{ sale.product.product_name }}</td>
-                    <td>{{ sale.unit_cost_price |intcomma}}</td>
-                    <td>{{ sale.quantity_sold |intcomma}}</td>
-                    <td>{{ sale.unit_selling_price |intcomma}}</td>
-                    <td>{{sale.subtotal |intcomma}}</td>
-                    <td>{{ sale.amount_paid |intcomma}}</td>
-                    <td>{{ sale.transport_fee |intcomma}}</td>
-                    <td>{{ sale.final_total |intcomma }}</td>
-                    <td>{{ sale.balance_due |intcomma}}</td>
-                   
-                    
-                    <td class="status-cell">
-                        {% if sale.is_fully_paid %}
-                            <span class="paid">✓ Paid</span>
-                        {% else %}
-                            <span class="pending">⚠ Pending</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ sale.sale_date |date:"Y-m-d"}}</td>
-                    <td>
-                        <div class="action-group">
-                            <a href="{% url 'sale_details' sale.id %}" class="btn view-btn">
-                                View
-                            </a>
-                            <a href="{% url 'edit_sale' sale.id %}" class="btn edit-btn">
-                                Edit
-                            </a>
-                         <a href="{% url 'sale_receipt' sale.id %}" class="btn receipt-btn">
-                                Receipt
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="13" style="text-align: center; padding: 48px 20px; background: #fff;">
-                        <div class="empty-state">
-                             No sales records found.<br>
-                            <span style="font-size: 0.75rem; opacity: 0.7;">Start by adding a new sale.</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <div class="table-footer-note">
-        Fully paid sales have green badge • Pending shows balance due
-    </div>
-</div>
-{% endblock %}
+        <a class="add-sale-button" href="{% url 'add_sale' %}">+ Add sale</a>
+    </header>
 
+    <section class="sales-kpis" aria-label="Sales summary">
+        <article class="sales-kpi kpi-orange"><span>Total sales</span><strong>UGX {{ summary.total_sales|default_if_none:0|intcomma }}</strong><small>Final value of all recorded sales</small></article>
+        <article class="sales-kpi kpi-green"><span>Amount paid</span><strong>UGX {{ summary.amount_paid|default_if_none:0|intcomma }}</strong><small>Payments received</small></article>
+        <article class="sales-kpi kpi-red"><span>Balance due</span><strong>UGX {{ summary.balance_due|default_if_none:0|intcomma }}</strong><small>Outstanding across sales</small></article>
+        <article class="sales-kpi kpi-blue"><span>Pending sales</span><strong>{{ summary.pending_count|default:0|intcomma }}</strong><small>Awaiting full payment</small></article>
+    </section>
+
+    <section class="sales-table-card" aria-label="Sales records">
+        <form method="get" class="sales-filters">
+            <label class="search-field"><span class="sr-only">Search customer or product</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><input type="search" name="q" value="{{ search_query }}" placeholder="Search customer or product..."></label>
+            <label class="status-field"><span class="sr-only">Filter by payment status</span><select name="status"><option value="" {% if not status_filter %}selected{% endif %}>All statuses</option><option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option><option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option></select></label>
+            <button class="filter-button" type="submit">Search</button>
+            {% if search_query or status_filter %}<a class="clear-filters" href="{% url 'sale_list' %}">Clear</a>{% endif %}
+        </form>
+
+        <div class="table-scroll">
+            <table class="sales-table">
+                <thead><tr><th>Customer</th><th>Product</th><th class="numeric">Total (UGX)</th><th class="numeric">Paid</th><th class="numeric">Balance</th><th>Status</th><th class="actions-heading">Actions</th></tr></thead>
+                <tbody>
+                {% for sale in sales %}
+                    <tr>
+                        <td><strong>{{ sale.customer.name|default:"Walk-in Customer" }}</strong><small>{{ sale.sale_date|date:"j M Y" }}</small></td>
+                        <td><strong>{{ sale.product.product_name }}</strong><small>{{ sale.quantity_sold|intcomma }} × UGX {{ sale.unit_selling_price|floatformat:0|intcomma }}</small></td>
+                        <td class="numeric"><strong>{{ sale.final_total|floatformat:0|intcomma }}</strong><small>Transport UGX {{ sale.transport_fee|floatformat:0|intcomma }}</small></td>
+                        <td class="numeric">{{ sale.amount_paid|floatformat:0|intcomma }}</td>
+                        <td class="numeric {% if sale.balance_due > 0 %}balance-outstanding{% endif %}">{{ sale.balance_due|floatformat:0|intcomma }}</td>
+                        <td>{% if sale.is_fully_paid %}<span class="status-pill paid">Paid</span>{% else %}<span class="status-pill pending">Pending</span>{% endif %}</td>
+                        <td><div class="sale-actions"><a href="{% url 'sale_details' sale.id %}">View</a><a href="{% url 'edit_sale' sale.id %}">Edit</a><a href="{% url 'sale_receipt' sale.id %}">Receipt</a></div></td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="empty-sales" colspan="7"><strong>No sales found</strong><span>{% if search_query or status_filter %}Try changing your search or status filter.{% else %}Sales will appear here when they are recorded.{% endif %}</span></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination" aria-label="Sales pages">
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div>
+                {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}" aria-label="Previous page">Previous</a>{% else %}<span class="disabled">Previous</span>{% endif %}
+                {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}" aria-label="Next page">Next</a>{% else %}<span class="disabled">Next</span>{% endif %}
+            </div>
+        </nav>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
