@@ -1,11 +1,14 @@
 from decimal import Decimal
+from datetime import timedelta
 from io import StringIO
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import RequestFactory, TestCase
+from django.middleware.csrf import get_token
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from web.admin import PaymentAdmin
 from web.models import Customer, Deposit, Payment, Sale, Stock
@@ -489,3 +492,411 @@ class CounterPaymentDepositTestCase(TestCase):
         report = output.getvalue()
         self.assertIn("paid_at_time_of_sale=340000.00", report)
         self.assertIn("issue=paid amount exceeds final total", report)
+
+
+class SalesDashboardViewTestCase(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser(
+            username="salesdashboardadmin",
+            email="salesdashboard@example.com",
+            password="testpass",
+        )
+        self.client.force_login(user)
+        customer = Customer.objects.create(
+            name="Dashboard Customer",
+            nin="SALES-DASHBOARD-1",
+        )
+        stock = Stock.objects.create(
+            product_name="Dashboard Hammer",
+            category="hardware",
+            quantity=20,
+            unit="pcs",
+            unit_cost=Decimal("400.00"),
+            selling_price=Decimal("1000.00"),
+        )
+        self.sale = Sale.objects.create(
+            product=stock,
+            customer=customer,
+            quantity_sold=2,
+            unit_selling_price=Decimal("1000.00"),
+            unit_cost_price=Decimal("400.00"),
+            transport_fee=Decimal("300.00"),
+            amount_paid=Decimal("0.00"),
+        )
+
+    def test_dashboard_renders_live_metrics_recent_sales_and_links(self):
+        response = self.client.get(reverse("sale_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_sales_today"], Decimal("2300.00"))
+        self.assertEqual(response.context["total_revenue"], Decimal("2300.00"))
+        self.assertEqual(response.context["total_transport"], Decimal("300.00"))
+        self.assertEqual(response.context["total_transactions"], 1)
+        self.assertEqual(response.context["total_profit"], Decimal("1200.00"))
+        self.assertEqual(
+            response.context["best_selling"]["product__product_name"],
+            "Dashboard Hammer",
+        )
+        self.assertEqual(list(response.context["recent_sales"]), [self.sale])
+        self.assertContains(response, "Track your sales performance and business growth.")
+        self.assertContains(response, "UGX 2,300")
+        self.assertContains(response, "UGX 300")
+        self.assertContains(response, "UGX 1,200")
+        self.assertContains(response, "Today's Sales")
+        self.assertContains(response, "Total Revenue")
+        self.assertContains(response, "Transport Fees")
+        self.assertContains(response, "Total Sales Transactions")
+        self.assertContains(response, "Total Profit")
+        self.assertContains(response, "Best Seller")
+        self.assertContains(response, "Dashboard Hammer")
+        self.assertContains(response, "Recent Transactions")
+        self.assertContains(response, "Top Selling Products")
+        self.assertContains(response, "Quantity")
+        self.assertContains(response, "Transport")
+        self.assertContains(response, "Total (UGX)")
+        self.assertContains(response, "Date")
+        self.assertContains(response, reverse("sale_list"))
+        self.assertContains(response, f"{reverse('sale_list')}?sort=top")
+        self.assertContains(response, "sale_dashboard.css?v=3")
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+        self.assertContains(response, '<li class="active">')
+
+
+class DepositReceiptViewTestCase(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser(
+            username="receiptadmin",
+            email="receipt@example.com",
+            password="testpass",
+        )
+        self.client.force_login(user)
+        self.customer = Customer.objects.create(
+            name="Receipt Customer",
+            nin="DEPOSIT-RECEIPT-1",
+        )
+        stock = Stock.objects.create(
+            product_name="Deposit Receipt Stock",
+            category="hardware",
+            quantity=100,
+            unit="pcs",
+            unit_cost=Decimal("40.00"),
+            selling_price=Decimal("100.00"),
+        )
+        self.sale = Sale.objects.create(
+            product=stock,
+            customer=self.customer,
+            quantity_sold=10,
+            unit_selling_price=Decimal("100.00"),
+            unit_cost_price=Decimal("40.00"),
+            transport_fee=Decimal("0.00"),
+            amount_paid=Decimal("350.00"),
+        )
+        self.deposit = Deposit.objects.create(
+            sale=self.sale,
+            customer_name=self.customer,
+            amount=Decimal("250.00"),
+            payment_method="mobile_money",
+        )
+
+    def test_receipt_shows_transaction_totals_and_print_actions(self):
+        response = self.client.get(
+            reverse("deposit_receipt", args=[self.deposit.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["balance"], Decimal("650.00"))
+        self.assertContains(response, f"DEP-{self.deposit.pk}")
+        self.assertContains(response, "Receipt Customer")
+        self.assertContains(response, "Mobile Money")
+        self.assertContains(response, "UGX 250.00")
+        self.assertContains(response, "UGX 650.00")
+        self.assertContains(response, "Deposit recorded on")
+        self.assertContains(response, "deposit_receipt.css?v=2")
+        self.assertContains(response, 'onclick="window.print()"')
+        self.assertContains(response, '<li class="active">')
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+        self.assertContains(response, reverse("deposit_list"))
+
+
+class DepositDashboardViewTestCase(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser(
+            username="depositadmin",
+            email="deposits@example.com",
+            password="testpass",
+        )
+        self.client.force_login(user)
+        self.customer = Customer.objects.create(
+            name="Deposit Customer",
+            nin="DEPOSIT-DASHBOARD-1",
+        )
+        stock = Stock.objects.create(
+            product_name="Deposit Dashboard Stock",
+            category="hardware",
+            quantity=10,
+            unit="pcs",
+            unit_cost=Decimal("500.00"),
+            selling_price=Decimal("1000.00"),
+        )
+        sale = Sale.objects.create(
+            product=stock,
+            customer=self.customer,
+            quantity_sold=1,
+            unit_selling_price=Decimal("1000.00"),
+            unit_cost_price=Decimal("500.00"),
+            amount_paid=Decimal("0.00"),
+        )
+        Deposit.objects.create(
+            sale=sale,
+            customer_name=self.customer,
+            amount=Decimal("1250000.00"),
+            payment_method="cash",
+            date=timezone.now(),
+        )
+
+    def test_dashboard_shows_dynamic_totals_and_whole_ugx_amounts(self):
+        response = self.client.get(reverse("deposit_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["deposit_count"], 1)
+        self.assertEqual(response.context["total_amount"], Decimal("1250000.00"))
+        self.assertEqual(response.context["customer_count"], 1)
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+        self.assertContains(response, "Deposit Dashboard")
+        self.assertContains(response, "UGX 1,250,000")
+        self.assertNotContains(response, "UGX 1,250,000.00")
+        self.assertContains(response, "deposit_list.css?v=6")
+        self.assertContains(response, "Deposit Customer")
+
+
+class PaymentHistoryViewTestCase(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            username="historyadmin",
+            email="history@example.com",
+            password="testpass",
+        )
+        self.client.force_login(self.user)
+
+        self.customer = Customer.objects.create(
+            name="Alice Hardware",
+            contact="256770000001",
+            nin="PAYMENT-HISTORY-1",
+        )
+        self.other_customer = Customer.objects.create(
+            name="Brian Supplies",
+            contact="256770000002",
+            nin="PAYMENT-HISTORY-2",
+        )
+        self.stock = Stock.objects.create(
+            product_name="History Stock",
+            category="hardware",
+            quantity=50,
+            unit="pcs",
+            unit_cost=Decimal("500.00"),
+            selling_price=Decimal("1000.00"),
+        )
+        self.sale = Sale.objects.create(
+            product=self.stock,
+            customer=self.customer,
+            quantity_sold=1,
+            unit_selling_price=Decimal("1000.00"),
+            unit_cost_price=Decimal("500.00"),
+            amount_paid=Decimal("0.00"),
+        )
+        self.other_sale = Sale.objects.create(
+            product=self.stock,
+            customer=self.other_customer,
+            quantity_sold=1,
+            unit_selling_price=Decimal("1000.00"),
+            unit_cost_price=Decimal("500.00"),
+            amount_paid=Decimal("0.00"),
+        )
+
+        today = timezone.localdate()
+        self.today_payment = self.make_payment(
+            self.sale,
+            Decimal("100.00"),
+            "cash",
+            today,
+        )
+        self.recent_payment = self.make_payment(
+            self.sale,
+            Decimal("200.00"),
+            "mobile_money",
+            today - timedelta(days=2),
+        )
+        self.old_payment = self.make_payment(
+            self.other_sale,
+            Decimal("300.00"),
+            "bank_transfer",
+            today - timedelta(days=10),
+        )
+
+    def make_payment(self, sale, amount, method, payment_date):
+        payment = create_payment_and_apply_delta(sale, amount, method)
+        Payment.objects.filter(pk=payment.pk).update(payment_date=payment_date)
+        return payment
+
+    def test_history_shows_database_summary_and_sale_actions(self):
+        response = self.client.get(reverse("payment_history"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_transactions"], 3)
+        self.assertEqual(response.context["total_collected"], Decimal("600.00"))
+        self.assertEqual(response.context["active_customers"], 2)
+        self.assertContains(response, "Payment History")
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+        self.assertContains(response, "Track and manage customer payments, monitor collections and review transaction records.")
+        self.assertContains(response, reverse("sale_dashboard"))
+        self.assertContains(response, '<li class="active">')
+        self.assertContains(response, "payment_history.css?v=10")
+        self.assertContains(response, "Total Transactions")
+        self.assertContains(response, "3")
+        self.assertContains(response, "UGX 600")
+        self.assertNotContains(response, "UGX 600.00")
+        self.assertContains(response, "2")
+        self.assertContains(
+            response,
+            reverse("sale_details", args=[self.sale.pk]),
+        )
+        self.assertContains(
+            response,
+            reverse("sale_receipt", args=[self.sale.pk]),
+        )
+        self.assertNotContains(response, "payment-action--delete")
+        self.assertNotContains(response, "payment-delete-dialog")
+
+    def test_customer_name_phone_and_sale_id_search(self):
+        by_name = self.client.get(reverse("payment_history"), {"q": "Alice"})
+        self.assertContains(by_name, "Alice Hardware")
+        self.assertNotContains(by_name, "Brian Supplies")
+
+        by_phone = self.client.get(
+            reverse("payment_history"),
+            {"q": "256770000002"},
+        )
+        self.assertContains(by_phone, "Brian Supplies")
+        self.assertNotContains(by_phone, "Alice Hardware")
+
+        by_sale_id = self.client.get(
+            reverse("payment_history"),
+            {"q": str(self.other_sale.pk)},
+        )
+        self.assertContains(by_sale_id, f"#{self.other_sale.pk}")
+        self.assertNotContains(by_sale_id, f"#{self.sale.pk}")
+
+        by_sale_reference = self.client.get(
+            reverse("payment_history"),
+            {"q": f"Sale #{self.other_sale.pk}"},
+        )
+        self.assertContains(by_sale_reference, f"#{self.other_sale.pk}")
+        self.assertNotContains(by_sale_reference, f"#{self.sale.pk}")
+
+    def test_payment_method_date_filters_and_reset(self):
+        by_method = self.client.get(
+            reverse("payment_history"),
+            {"method": "mobile_money"},
+        )
+        self.assertContains(by_method, "Alice Hardware")
+        self.assertNotContains(by_method, "Brian Supplies")
+        self.assertContains(by_method, "Reset filters")
+
+        today = self.client.get(
+            reverse("payment_history"),
+            {"date_range": "today"},
+        )
+        self.assertContains(today, "UGX 100")
+        self.assertNotContains(today, "UGX 200")
+
+        last_week = self.client.get(
+            reverse("payment_history"),
+            {"date_range": "last_7_days"},
+        )
+        self.assertContains(last_week, "Alice Hardware")
+        self.assertNotContains(last_week, "Brian Supplies")
+
+    def test_pagination_preserves_active_filters(self):
+        for index in range(11):
+            self.make_payment(
+                self.sale,
+                Decimal("10.00"),
+                "cash",
+                timezone.localdate(),
+            )
+
+        response = self.client.get(
+            reverse("payment_history"),
+            {"method": "cash"},
+        )
+        self.assertEqual(response.context["page_obj"].number, 1)
+        self.assertEqual(response.context["paginator"].count, 12)
+        self.assertContains(response, "Showing 1–10 of 12 payments")
+        self.assertContains(response, "method=cash&amp;page=2")
+
+        second_page = self.client.get(
+            reverse("payment_history"),
+            {"method": "cash", "page": "2"},
+        )
+        self.assertEqual(second_page.context["page_obj"].number, 2)
+        self.assertContains(second_page, "method=cash&amp;page=1")
+
+    def test_sale_and_receipt_links_open_existing_views(self):
+        sale_details = self.client.get(
+            reverse("sale_details", args=[self.sale.pk])
+        )
+        receipt = self.client.get(reverse("sale_receipt", args=[self.sale.pk]))
+        self.assertEqual(sale_details.status_code, 200)
+        self.assertEqual(receipt.status_code, 200)
+
+    def test_delete_is_post_only_and_removes_only_selected_payment(self):
+        Deposit.objects.create(
+            sale=self.sale,
+            payment=self.today_payment,
+            customer_name=self.customer,
+            amount=self.today_payment.amount,
+            payment_method=self.today_payment.method,
+        )
+        delete_url = reverse(
+            "delete_payment_history",
+            args=[self.today_payment.pk],
+        )
+
+        get_response = self.client.get(delete_url)
+        self.assertEqual(get_response.status_code, 405)
+        self.assertTrue(Payment.objects.filter(pk=self.today_payment.pk).exists())
+
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.user)
+        csrf_request = RequestFactory().get(reverse("payment_history"))
+        csrf_token = get_token(csrf_request)
+        csrf_client.cookies["csrftoken"] = csrf_request.META["CSRF_COOKIE"]
+        denied_response = csrf_client.post(delete_url, {
+            "next": f"{reverse('payment_history')}?q=Alice",
+        })
+        self.assertEqual(denied_response.status_code, 403)
+        self.assertTrue(Payment.objects.filter(pk=self.today_payment.pk).exists())
+
+        response = csrf_client.post(delete_url, {
+            "next": f"{reverse('payment_history')}?q=Alice",
+        }, HTTP_X_CSRFTOKEN=csrf_token)
+        self.assertRedirects(
+            response,
+            f"{reverse('payment_history')}?q=Alice",
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(Payment.objects.filter(pk=self.today_payment.pk).exists())
+        self.assertFalse(
+            Deposit.objects.filter(payment_id=self.today_payment.pk).exists()
+        )
+        self.assertTrue(Payment.objects.filter(pk=self.recent_payment.pk).exists())
+        self.assertTrue(Payment.objects.filter(pk=self.old_payment.pk).exists())
+
+        self.sale.refresh_from_db()
+        self.assertEqual(self.sale.amount_paid, Decimal("200.00"))
+        self.assertEqual(self.sale.balance_due, Decimal("800.00"))
+
+    def test_history_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("payment_history"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/users/login/", response.url)
