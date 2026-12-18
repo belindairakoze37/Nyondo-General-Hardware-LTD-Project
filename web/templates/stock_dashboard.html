@@ -1,118 +1,218 @@
 {% extends 'base.html' %}
 {% load humanize %}
 {% load static %}
-{% block title %}
-    Stock Dashboard
-{% endblock %}
+
+{% block title %}Stock Dashboard{% endblock %}
 
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/stock_dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/stock_dashboard.css' %}?v=1">
 {% endblock %}
 
 {% block content %}
-            
-       
+<div class="stock-dashboard-page">
+    <button class="stock-nav-toggle" type="button" aria-expanded="false" aria-label="Open inventory navigation">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+        <span>Menu</span>
+    </button>
+    <button class="stock-sidebar-backdrop" type="button" aria-label="Close inventory navigation"></button>
 
-<div class="main-content">
-
-    <div class="page-header">
-        <h2>
-             Dashboard
-        </h2>
-        <p> Welcome back! Here's your stock overview</p>
-    </div>
-
-    <!-- Summary Cards -->
-    <div class="cards">
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-chart-line"></i> Total Stock Value</h3>
-                
-            </div>
-            <div class="card-value">UGX {{ total_value |intcomma}}</div>
-            <div class="card-footer">Current inventory value</div>
-        </div>
-
-        <div class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-exclamation-triangle"></i> Low Stock Items</h3>
-                
-            </div>
-            <div class="card-value">{{ low_stock.count }}</div>
-            <div class="card-footer">Need immediate attention</div>
-        </div>
-    </div>
-
- <!-- low stock alerts -->
-    <div class="section">
-        <div class="section-header">
-            <h3><i class="fas fa-exclamation-triangle"></i> Low Stock Alerts</h3>
-            <a href="{% url 'stock_list' %}?status=low">View All →</a>
-        </div>
-        
-        {% for item in low_stock %}
-        <div class="low-stock-item">
-            <div class="low-stock-info">
-                <div class="low-stock-icon">
-                    <i class="fas fa-exclamation-circle"></i>
+    <main class="stock-dashboard-main">
+        <section class="stock-hero">
+            <nav class="stock-breadcrumb" aria-label="Breadcrumb">
+                <ol>
+                    <li><a href="{% url 'stock_list' %}">Inventory</a></li>
+                    <li class="active" aria-current="page">Stock Dashboard</li>
+                </ol>
+            </nav>
+            <div class="stock-hero-content">
+                <div class="stock-hero-icon" aria-hidden="true">
+                    <i class="fas fa-boxes-stacked"></i>
                 </div>
-                <div class="low-stock-details">
-                    <h4>{{ item.product_name }}</h4>
-                    <p>Minimum level: {{ item.minimum_stock_level }}</p>
+                <div>
+                    <p class="stock-hero-eyebrow">Inventory overview</p>
+                    <h1>Stock Dashboard</h1>
+                    <p class="stock-hero-subtitle">Monitor stock levels, inventory value and supplier activity.</p>
                 </div>
             </div>
-            <div class="low-stock-qty">
-                Only {{ item.quantity }} left
+        </section>
+
+        <section class="stock-metrics" aria-label="Inventory summary">
+            <article class="stock-metric-card">
+                <div class="stock-metric-icon"><i class="fas fa-coins" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Total Stock Value</h2>
+                    <p class="stock-metric-value">UGX {{ total_value|floatformat:2|intcomma }}</p>
+                    <p class="stock-metric-caption">Current inventory at unit cost</p>
+                </div>
+            </article>
+            <article class="stock-metric-card">
+                <div class="stock-metric-icon"><i class="fas fa-boxes-stacked" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Total Stock Items</h2>
+                    <p class="stock-metric-value">{{ total_stock_items|intcomma }}</p>
+                    <p class="stock-metric-caption">Product records in inventory</p>
+                </div>
+            </article>
+            <article class="stock-metric-card">
+                <div class="stock-metric-icon"><i class="fas fa-cubes" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Total Units in Stock</h2>
+                    <p class="stock-metric-value">{{ total_units|intcomma }}</p>
+                    <p class="stock-metric-caption">Units currently available</p>
+                </div>
+            </article>
+            <article class="stock-metric-card stock-metric-warning">
+                <div class="stock-metric-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Low Stock Items</h2>
+                    <p class="stock-metric-value">{{ low_stock_count|intcomma }}</p>
+                    <p class="stock-metric-caption">At or below their minimum level</p>
+                </div>
+            </article>
+            <article class="stock-metric-card stock-metric-danger">
+                <div class="stock-metric-icon"><i class="fas fa-circle-exclamation" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Out of Stock</h2>
+                    <p class="stock-metric-value">{{ out_of_stock_count|intcomma }}</p>
+                    <p class="stock-metric-caption">Products with no units available</p>
+                </div>
+            </article>
+            <article class="stock-metric-card">
+                <div class="stock-metric-icon"><i class="fas fa-truck-fast" aria-hidden="true"></i></div>
+                <div class="stock-metric-copy">
+                    <h2>Suppliers</h2>
+                    <p class="stock-metric-value">{{ supplier_count|intcomma }}</p>
+                    <p class="stock-metric-caption">Registered suppliers</p>
+                </div>
+            </article>
+        </section>
+
+        <section class="stock-dashboard-panels">
+            <article class="stock-panel">
+                <header class="stock-panel-header">
+                    <div class="stock-panel-title">
+                        <span class="stock-panel-icon"><i class="fas fa-list-check" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Low Stock Alerts</h2>
+                            <p>Products at or below their minimum stock level</p>
+                        </div>
+                    </div>
+                    <a class="stock-panel-link" href="{% url 'stock_list' %}?status=low">View all low stock</a>
+                </header>
+
+                <div class="stock-alert-list">
+                    {% for item in low_stock %}
+                    <div class="stock-alert-row">
+                        <div class="stock-alert-product">
+                            <span class="stock-alert-name">{{ item.product_name }}</span>
+                            <span class="stock-alert-level">
+                                Current: {{ item.quantity }} {{ item.get_unit_display }}
+                                <span aria-hidden="true">·</span>
+                                Minimum {{ item.minimum_stock_level }} {{ item.get_unit_display }}
+                                <span aria-hidden="true">·</span>
+                                Suggested reorder: {{ item.reorder_quantity }} {{ item.get_unit_display }}
+                            </span>
+                        </div>
+                        {% if item.quantity == 0 %}
+                        <span class="stock-status stock-status-out">Out of Stock</span>
+                        {% else %}
+                        <span class="stock-status stock-status-low">Low Stock</span>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="stock-empty-state">
+                        <i class="fas fa-circle-check" aria-hidden="true"></i>
+                        <p>All stock levels are healthy. No restock is needed right now.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+
+            <article class="stock-panel stock-quick-actions">
+                <header class="stock-panel-header">
+                    <div class="stock-panel-title">
+                        <span class="stock-panel-icon"><i class="fas fa-bolt" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Quick Actions</h2>
+                            <p>Jump to common inventory tasks</p>
+                        </div>
+                    </div>
+                </header>
+                <div class="stock-action-list">
+                    <a class="stock-action" href="{% url 'add_stock' %}">
+                        <span><i class="fas fa-plus" aria-hidden="true"></i></span>
+                        <strong>Add Stock</strong>
+                        <i class="fas fa-arrow-right stock-action-arrow" aria-hidden="true"></i>
+                    </a>
+                    <a class="stock-action" href="{% url 'stock_list' %}">
+                        <span><i class="fas fa-boxes-stacked" aria-hidden="true"></i></span>
+                        <strong>View Stock List</strong>
+                        <i class="fas fa-arrow-right stock-action-arrow" aria-hidden="true"></i>
+                    </a>
+                    <a class="stock-action" href="{% url 'supplier_list' %}">
+                        <span><i class="fas fa-truck" aria-hidden="true"></i></span>
+                        <strong>Manage Suppliers</strong>
+                        <i class="fas fa-arrow-right stock-action-arrow" aria-hidden="true"></i>
+                    </a>
+                    <a class="stock-action" href="{% url 'supplier_credit_list' %}">
+                        <span><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></span>
+                        <strong>Supplier Credit List</strong>
+                        <i class="fas fa-arrow-right stock-action-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+        </section>
+
+        <section class="stock-panel stock-summary-panel">
+            <header class="stock-panel-header">
+                <div class="stock-panel-title">
+                    <span class="stock-panel-icon"><i class="fas fa-warehouse" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Stock Summary</h2>
+                        <p>Inventory quantities and unit cost</p>
+                    </div>
+                </div>
+                <a class="stock-panel-link" href="{% url 'stock_list' %}">View Stock List</a>
+            </header>
+            <div class="stock-table-scroll">
+                <table class="stock-summary-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Unit Cost (UGX)</th>
+                            <th scope="col">Stock Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stocks %}
+                        <tr>
+                            <td class="stock-product-cell">{{ item.product_name }}</td>
+                            <td>{{ item.quantity|intcomma }} {{ item.get_unit_display }}</td>
+                            <td class="stock-cost-cell">{{ item.unit_cost|floatformat:2|intcomma }}</td>
+                            <td>
+                                {% if item.quantity == 0 %}
+                                <span class="stock-status stock-status-out">Out of Stock</span>
+                                {% elif item.quantity <= item.minimum_stock_level %}
+                                <span class="stock-status stock-status-low">Low Stock</span>
+                                {% else %}
+                                <span class="stock-status stock-status-in">In Stock</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="stock-table-empty">No stock records available yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
-        </div>
-        {% empty %}
-        <div class="success-message">
-            <i class="fas fa-check-circle"></i>
-            <p>All stock levels are good </p>
-        </div>
-        {% endfor %}
-    </div>
-
-
-
-    <!-- recent stock section -->
-    <div class="section">
-        <div class="section-header">
-            <h3><i class="fas fa-clock"></i> Brief Stock Summary </h3>
-            <a href="{% url 'stock_list' %}">View All →</a>
-        </div>
-        
-
-        
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th> Stock Items</th>
-                    <th> Item Quantity</th>
-                    <th> Unit Cost Price</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in stocks %}
-                <tr>
-                    <td><strong>{{ item.product_name }}</strong></td>
-                    <td>{{ item.quantity |intcomma}}</td>
-                    <td>UGX {{ item.selling_price|floatformat:0 |intcomma }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="3" style="text-align: center;">No stock records available</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-   
-    </div>
+        </section>
+    </main>
 </div>
- {% endblock %}
+<script src="{% static 'js/stock_dashboard.js' %}?v=1" defer></script>
+{% endblock %}

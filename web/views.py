@@ -50,6 +50,11 @@ def stock_list(request):
             product_name__icontains=search_query
         )
 
+    if request.GET.get("status") == "low":
+        all_stocks = all_stocks.filter(
+            quantity__lte=F("minimum_stock_level")
+        )
+
     context = {
         "stocks": all_stocks
     }
@@ -118,18 +123,38 @@ def edit_stock(request, pk):
 
 @login_required
 def stock_dashboard(request):
-    stocks = Stock.objects.all()
-    total_value = sum(item.quantity * item.unit_cost for item in stocks)
-    low_stock = stocks.filter(quantity__lt=10)
-    recent_stocks = stocks[:7]
+    stock_metrics = Stock.objects.aggregate(
+        total_value=Sum(
+            ExpressionWrapper(
+                F("quantity") * F("unit_cost"),
+                output_field=DecimalField(max_digits=20, decimal_places=2),
+            )
+        ),
+        total_items=Count("pk"),
+        total_units=Sum("quantity"),
+        low_stock_items=Count(
+            "pk",
+            filter=Q(quantity__gt=0, quantity__lte=F("minimum_stock_level")),
+        ),
+        out_of_stock_items=Count("pk", filter=Q(quantity=0)),
+    )
+    low_stock = Stock.objects.filter(
+        Q(quantity=0)
+        | Q(quantity__gt=0, quantity__lte=F("minimum_stock_level"))
+    ).order_by("quantity", "product_name")[:8]
+    recent_stocks = Stock.objects.order_by("product_name", "pk")[:7]
     
     context = {
-        "total_value":total_value,
-        "low_stock":low_stock,
-        "stocks":recent_stocks
-         
+        "total_value": stock_metrics["total_value"] or Decimal("0.00"),
+        "total_stock_items": stock_metrics["total_items"] or 0,
+        "total_units": stock_metrics["total_units"] or 0,
+        "low_stock_count": stock_metrics["low_stock_items"] or 0,
+        "out_of_stock_count": stock_metrics["out_of_stock_items"] or 0,
+        "supplier_count": Supplier.objects.count(),
+        "low_stock": low_stock,
+        "stocks": recent_stocks,
     }
-    return render(request,"stock_dashboard.html", context)
+    return render(request, "stock_dashboard.html", context)
 
 
 @login_required
@@ -865,7 +890,7 @@ def add_payment(request):
         selected_sale_id = request.POST.get("sale", "")
         amount_value = request.POST.get("amount", "")
         method_value = request.POST.get("method", "cash")
-        selected_sale = None
+        _selected_sale = None
         error_message = None
 
         with transaction.atomic():

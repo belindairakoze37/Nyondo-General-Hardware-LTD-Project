@@ -1,5 +1,5 @@
-from decimal import Decimal
 from datetime import timedelta
+from decimal import Decimal
 from io import StringIO
 
 from django.contrib import admin
@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from web.admin import PaymentAdmin
-from web.models import Customer, Deposit, Payment, Sale, Stock
+from web.models import Customer, Deposit, Payment, Sale, Stock, Supplier
 from web.services import apply_payment_deltas_to_sales
 
 
@@ -560,6 +560,108 @@ class SalesDashboardViewTestCase(TestCase):
         self.assertContains(response, "sale_dashboard.css?v=3")
         self.assertContains(response, 'aria-label="Breadcrumb"')
         self.assertContains(response, '<li class="active">')
+
+
+class StockDashboardViewTestCase(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser(
+            username="stockdashboardadmin",
+            email="stockdashboard@example.com",
+            password="testpass",
+        )
+        self.client.force_login(user)
+        Supplier.objects.create(
+            name="Dashboard Supplier",
+            email="supplier@example.com",
+            address="Kampala",
+            contact="256770000001",
+        )
+        self.low_stock = Stock.objects.create(
+            product_name="Dashboard Low Stock",
+            category="hardware",
+            quantity=5,
+            minimum_stock_level=8,
+            reorder_quantity=20,
+            unit="pcs",
+            unit_cost=Decimal("1000.00"),
+            selling_price=Decimal("1500.00"),
+        )
+        self.out_of_stock = Stock.objects.create(
+            product_name="Dashboard Out of Stock",
+            category="hardware",
+            quantity=0,
+            minimum_stock_level=10,
+            unit="pcs",
+            unit_cost=Decimal("3000.00"),
+            selling_price=Decimal("4000.00"),
+        )
+        self.healthy_stock = Stock.objects.create(
+            product_name="Dashboard Healthy Stock",
+            category="hardware",
+            quantity=20,
+            minimum_stock_level=10,
+            unit="pcs",
+            unit_cost=Decimal("500.00"),
+            selling_price=Decimal("800.00"),
+        )
+
+    def test_dashboard_renders_live_metrics_alerts_and_actions(self):
+        response = self.client.get(reverse("stock_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_value"], Decimal("15000.00"))
+        self.assertEqual(response.context["total_stock_items"], 3)
+        self.assertEqual(response.context["total_units"], 25)
+        self.assertEqual(response.context["low_stock_count"], 1)
+        self.assertEqual(response.context["out_of_stock_count"], 1)
+        self.assertEqual(response.context["supplier_count"], 1)
+        self.assertEqual(
+            list(response.context["low_stock"]),
+            [self.out_of_stock, self.low_stock],
+        )
+        self.assertContains(response, 'class="stock-nav-toggle"')
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+        self.assertContains(response, "UGX 15,000.00")
+        self.assertContains(response, "1,000.00")
+        self.assertNotContains(response, "1,500.00")
+        self.assertContains(response, "Dashboard Low Stock")
+        self.assertContains(response, "Dashboard Out of Stock")
+        self.assertContains(response, "Minimum 8")
+        self.assertContains(response, "Suggested reorder: 20")
+        self.assertContains(response, "Low Stock")
+        self.assertContains(response, "Out of Stock")
+        self.assertContains(response, "Stock Summary")
+        self.assertContains(response, "Unit Cost (UGX)")
+        self.assertContains(response, "Add Stock")
+        self.assertContains(response, reverse("stock_list") + "?status=low")
+        self.assertContains(response, reverse("add_stock"))
+        self.assertContains(response, reverse("supplier_list"))
+        self.assertContains(response, reverse("supplier_credit_list"))
+        self.assertContains(response, "stock_dashboard.css?v=1")
+        self.assertContains(response, "stock_dashboard.js?v=1")
+
+    def test_low_stock_list_filter_uses_each_products_minimum_level(self):
+        response = self.client.get(reverse("stock_list"), {"status": "low"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Dashboard Low Stock")
+        self.assertContains(response, "Dashboard Out of Stock")
+        self.assertNotContains(response, "Dashboard Healthy Stock")
+
+    def test_empty_dashboard_displays_zero_metrics_and_empty_alert_state(self):
+        Stock.objects.all().delete()
+        Supplier.objects.all().delete()
+
+        response = self.client.get(reverse("stock_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_value"], Decimal("0.00"))
+        self.assertEqual(response.context["total_stock_items"], 0)
+        self.assertEqual(response.context["total_units"], 0)
+        self.assertEqual(response.context["low_stock_count"], 0)
+        self.assertEqual(response.context["out_of_stock_count"], 0)
+        self.assertEqual(response.context["supplier_count"], 0)
+        self.assertContains(response, "All stock levels are healthy")
 
 
 class DepositReceiptViewTestCase(TestCase):
