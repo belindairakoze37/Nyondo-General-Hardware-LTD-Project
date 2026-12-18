@@ -1,2 +1,9 @@
 db.sqlite3
 venv/
+__pycache__/
+db.backup*.sqlite3__pycache__/
+*.pyc
+db.sqlite3
+db.backup*.sqlite3
+db.copy.sqlite3
+nyondo_project/settings_copy.py
