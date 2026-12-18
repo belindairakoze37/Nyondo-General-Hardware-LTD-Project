@@ -1,12 +1,7 @@
 from django.contrib import admin
 from django.db import transaction
-from . models import SupplierCredit
-from . models import Supplier
-from . models import Sale
-from . models import Stock
-from . models import Customer
-from . models import Deposit
-from . models import Payment
+
+from .models import Customer, Deposit, Payment, Sale, Stock, Supplier, SupplierCredit
 from .services import apply_payment_deltas_to_sales
 
 # Register your models here.

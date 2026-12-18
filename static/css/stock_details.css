@@ -132,14 +132,6 @@ body:has(.stock-details-page)>.footer {
     font-size: 14px;
     font-weight: 800;
 }
-.stock-overview-description {
-    max-width: 600px;
-    margin: 8px 0 0;
-    color: #506078;
-    font-size: 13px;
-    line-height: 1.45;
-}
-.stock-muted { color: #8993a3; }
 .stock-overview-actions {
     display: flex;
     align-items: center;
@@ -292,13 +284,6 @@ body:has(.stock-details-page)>.footer {
     padding: 0;
     background: transparent;
 }
-.stock-detail-description {
-    align-items: flex-start !important;
-}
-.stock-detail-description dd {
-    max-width: 65%;
-    line-height: 1.35;
-}
 .stock-profit { color: #198754 !important; }
 .stock-payment-status {
     display: inline-flex;
@@ -366,21 +351,6 @@ body:has(.stock-details-page)>.footer {
     font-weight: 800;
 }
 
-.stock-notes-panel {
-    display: flex;
-    min-height: 64px;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    border: 1px solid #ffc107;
-    border-radius: 10px;
-    background: #fff4c9;
-    color: #17213f;
-}
-.stock-notes-panel i { width: 20px; text-align: center; }
-.stock-notes-panel strong { font-size: 12px; }
-.stock-notes-panel p { margin: 3px 0 0; font-size: 11px; }
-.stock-notes-empty { background: #fff8df; }
 .stock-details-bottom-actions {
     display: flex;
     justify-content: flex-end;

@@ -1,175 +1,212 @@
 {% extends 'base.html' %}
+{% load static humanize %}
 
-{% load static %}
-
-{% block title %}
-   NYONDO Hardware - Edit Stock
-{% endblock %}
-
+{% block title %}Edit Stock | Nyondo General Hardware{% endblock %}
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}">
+    <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}?v=3">
 {% endblock %}
 
 {% block content %}
-  <div class="container">
-    <div class="edit-card">
-      <div class="card-header">
-        <h2><i class="fas fa-edit"></i> Edit Stock</h2>
-        <p><i class="fas fa-pen"></i> Update product information</p>
-      </div>
+<main class="edit-stock-page" data-stock-id="{{ stock.pk }}">
+    <header class="edit-hero stock-edit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'stock_dashboard' %}">Stock</a>
+            <span aria-hidden="true">›</span>
+            <a href="{% url 'stock_list' %}">Stock List</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Edit Stock</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div>
+                <p class="edit-eyebrow">STOCK ITEM #{{ stock.pk }}</p>
+                <h1>Edit <span>Stock</span></h1>
+                <p class="edit-hero-description">Update product information, manage pricing and payment details and review changes before saving.</p>
+            </div>
+        </div>
+    </header>
 
-      {% if messages %}
+    {% if messages %}
+    <div class="edit-messages" aria-live="polite">
         {% for message in messages %}
-          <div class="message {{ message.tags }}">
-            {{ message }}
-          </div>
+        <div class="message {{ message.tags }}">{{ message }}</div>
         {% endfor %}
-      {% endif %}
+    </div>
+    {% endif %}
 
-      <form
-        method="POST"
-        class="stock-form"
-        action="{% url 'edit_stock' stock.id %}"
-      >
+    <form class="edit-workspace stock-edit-workspace" method="post" action="{% url 'edit_stock' stock.id %}">
         {% csrf_token %}
 
-        {% if form.non_field_errors %}
-          <div class="form-errors">
-            {% for error in form.non_field_errors %}
-              <p>{{ error }}</p>
-            {% endfor %}
-          </div>
-        {% endif %}
+        <div class="edit-form-column stock-edit-form-column">
+            {% if form.non_field_errors %}
+            <div class="edit-errors" role="alert">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+            {% endif %}
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="{{ form.product_name.id_for_label }}">
-              <i class="fas fa-tag"></i> Product Name
-              <span class="required">*</span>
-            </label>
-            {{ form.product_name }}
-            {% for error in form.product_name.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
+            <section class="edit-card" aria-labelledby="stock-product-heading">
+                <header class="edit-section-heading">
+                    <span class="edit-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="stock-product-heading">Product &amp; Supplier</h2>
+                        <p>Choose the product, its category and where it is supplied from.</p>
+                    </div>
+                </header>
+                <div class="edit-field-grid stock-edit-field-grid">
+                    <div class="edit-field stock-edit-field full-span{% if form.product_name.errors %} has-error{% endif %}">
+                        <label for="{{ form.product_name.id_for_label }}">Product Name <span aria-hidden="true">*</span></label>
+                        {{ form.product_name }}
+                        {% for error in form.product_name.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field{% if form.category.errors %} has-error{% endif %}">
+                        <label for="{{ form.category.id_for_label }}">Category <span aria-hidden="true">*</span></label>
+                        {{ form.category }}
+                        {% for error in form.category.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field{% if form.unit.errors %} has-error{% endif %}">
+                        <label for="{{ form.unit.id_for_label }}">Unit Of Measure <span aria-hidden="true">*</span></label>
+                        {{ form.unit }}
+                        {% for error in form.unit.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field full-span{% if form.supplier.errors %} has-error{% endif %}">
+                        <label for="{{ form.supplier.id_for_label }}">Supplier <span aria-hidden="true">*</span></label>
+                        {{ form.supplier }}
+                        {% for error in form.supplier.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                </div>
+            </section>
 
-          <div class="form-group">
-            <label for="{{ form.quantity.id_for_label }}">
-              <i class="fas fa-cubes"></i> Quantity
-              <span class="required">*</span>
-            </label>
-            {{ form.quantity }}
-            {% for error in form.quantity.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
+            <section class="edit-card" aria-labelledby="stock-pricing-heading">
+                <header class="edit-section-heading">
+                    <span class="edit-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="stock-pricing-heading">Quantity &amp; Pricing</h2>
+                        <p>Review how much is in stock and what it costs and sells for.</p>
+                    </div>
+                </header>
+                <div class="edit-field-grid stock-edit-field-grid">
+                    <div class="edit-field stock-edit-field full-span{% if form.quantity.errors %} has-error{% endif %}">
+                        <label for="{{ form.quantity.id_for_label }}">Quantity <span aria-hidden="true">*</span></label>
+                        {{ form.quantity }}
+                        {% for error in form.quantity.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field{% if form.unit_cost.errors %} has-error{% endif %}">
+                        <label for="{{ form.unit_cost.id_for_label }}">Unit Cost <span aria-hidden="true">*</span></label>
+                        <div class="edit-money-input"><span>UGX</span>{{ form.unit_cost }}</div>
+                        {% for error in form.unit_cost.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field{% if form.selling_price.errors %} has-error{% endif %}">
+                        <label for="{{ form.selling_price.id_for_label }}">Selling Price <span aria-hidden="true">*</span></label>
+                        <div class="edit-money-input"><span>UGX</span>{{ form.selling_price }}</div>
+                        {% for error in form.selling_price.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                </div>
+                <div class="stock-margin-notice">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                    <span>Selling price should stay above unit cost to keep a positive margin.</span>
+                </div>
+            </section>
+
+            <section class="edit-card" aria-labelledby="stock-payment-heading">
+                <header class="edit-section-heading">
+                    <span class="edit-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="stock-payment-heading">Payment Details</h2>
+                        <p>Set how the supplier is paid and whether payment is complete.</p>
+                    </div>
+                </header>
+                <div class="edit-field-grid stock-edit-field-grid">
+                    <div class="edit-field stock-edit-field full-span{% if form.payment_method.errors %} has-error{% endif %}">
+                        <span class="stock-field-label" id="stock-payment-method-label">Payment Method <span aria-hidden="true">*</span></span>
+                        <div class="stock-payment-control">
+                            <div class="stock-payment-segment" role="group" aria-labelledby="stock-payment-method-label">
+                                <button type="button" class="stock-payment-option" data-payment-value="cash" aria-pressed="{% if form.payment_method.value == 'cash' %}true{% else %}false{% endif %}">
+                                    <span class="stock-payment-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 14h.01M16 14h1"/></svg>
+                                    </span>
+                                    <span class="stock-payment-copy"><strong>Cash</strong><small>Pay immediately</small></span>
+                                    <span class="stock-payment-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+                                </button>
+                                <button type="button" class="stock-payment-option" data-payment-value="credit" aria-pressed="{% if form.payment_method.value == 'credit' %}true{% else %}false{% endif %}">
+                                    <span class="stock-payment-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 14h3M8 17h7"/></svg>
+                                    </span>
+                                    <span class="stock-payment-copy"><strong>Credit</strong><small>Pay by a due date</small></span>
+                                    <span class="stock-payment-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+                                </button>
+                            </div>
+                            <label class="stock-visually-hidden" for="{{ form.payment_method.id_for_label }}">Payment Method</label>
+                            <div class="stock-native-payment-select">{{ form.payment_method }}</div>
+                        </div>
+                        {% for error in form.payment_method.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                    <div class="edit-field stock-edit-field full-span{% if form.credit_due_date.errors %} has-error{% endif %}" data-credit-date-field{% if form.payment_method.value != 'credit' and not form.credit_due_date.errors %} hidden{% endif %}>
+                        <label for="{{ form.credit_due_date.id_for_label }}">Credit Due Date</label>
+                        {{ form.credit_due_date }}
+                        {% for error in form.credit_due_date.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                </div>
+                <div class="stock-paid-setting{% if form.is_paid.errors %} has-error{% endif %}">
+                    <label class="stock-paid-copy" for="{{ form.is_paid.id_for_label }}">
+                        <strong>Is Paid</strong>
+                        <small>Turn on when payment to the supplier has been completed.</small>
+                    </label>
+                    <div class="stock-switch-wrap">
+                        {{ form.is_paid }}
+                        <span class="stock-switch-track" aria-hidden="true"></span>
+                    </div>
+                    {% for error in form.is_paid.errors %}<small class="field-error stock-paid-error" role="alert">{{ error }}</small>{% endfor %}
+                </div>
+            </section>
+
+            <div class="edit-form-actions stock-edit-actions">
+                <a class="edit-cancel" href="{% url 'stock_list' %}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
+                    Cancel
+                </a>
+                <button class="edit-submit" type="submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                    <span>Update Stock</span>
+                </button>
+            </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="{{ form.unit_cost.id_for_label }}">
-              <i class="fas fa-dollar-sign"></i> Unit Cost (UGX)
-              <span class="required">*</span>
-            </label>
-            {{ form.unit_cost }}
-            {% for error in form.unit_cost.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-
-          <div class="form-group">
-            <label for="{{ form.selling_price.id_for_label }}">
-              <i class="fas fa-tag"></i> Selling Price (UGX)
-              <span class="required">*</span>
-            </label>
-            {{ form.selling_price }}
-            {% for error in form.selling_price.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="{{ form.category.id_for_label }}">
-              <i class="fas fa-th-large"></i> Category
-              <span class="required">*</span>
-            </label>
-            {{ form.category }}
-            {% for error in form.category.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-
-          <div class="form-group">
-            <label for="{{ form.payment_method.id_for_label }}">
-              <i class="fas fa-credit-card"></i> Payment Method
-              <span class="required">*</span>
-            </label>
-            {{ form.payment_method }}
-            {% for error in form.payment_method.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="form-row">
-
-          <div class="form-group">
-            <label for="{{ form.credit_due_date.id_for_label }}">
-              <i class="fas fa-calendar-check"></i> Credit Due Date
-            </label>
-            {{ form.credit_due_date }}
-            {% for error in form.credit_due_date.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="{{ form.supplier.id_for_label }}">
-              <i class="fas fa-building"></i> Supplier
-              <span class="required">*</span>
-            </label>
-            {{ form.supplier }}
-            {% for error in form.supplier.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-
-          <div class="form-group">
-            <label for="{{ form.unit.id_for_label }}">
-              <i class="fas fa-credit-card"></i> Unit Of Measure
-              <span class="required">*</span>
-            </label>
-            {{ form.unit }}
-            {% for error in form.unit.errors %}
-              <small class="field-error">{{ error }}</small>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group checkbox-group">
-            {{ form.is_paid }}
-            <label for="{{ form.is_paid.id_for_label }}">
-              <i class="fas fa-check-circle"></i> Is Paid
-            </label>
-            <small style="margin-left: 8px; color: #666; font-size: 12px;">
-              (Check if payment has been completed)
-            </small>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-update">
-          <i class="fas fa-save"></i> Update Stock
-        </button>
-      </form>
-    </div>
-  </div>
+        <aside class="edit-side-column stock-edit-side-column" aria-label="Stock summary">
+            <section class="edit-summary-card stock-edit-summary-card" aria-labelledby="stock-summary-heading">
+                <header>
+                    <span class="summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h7"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="stock-summary-heading">Stock Summary</h2>
+                        <p>Preview of this item</p>
+                    </div>
+                </header>
+                <div class="summary-body">
+                    <div class="summary-selected"><small>Product</small><strong id="stock-summary-product">{{ stock.product_name }}</strong></div>
+                    <div class="summary-line"><span>Quantity</span><strong id="stock-summary-quantity">{{ stock.quantity|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Unit cost</span><strong id="stock-summary-cost">UGX {{ stock.unit_cost|floatformat:2|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Unit selling price</span><strong id="stock-summary-price">UGX {{ stock.selling_price|floatformat:2|intcomma }}</strong></div>
+                    <div class="summary-line"><span>Stock value at cost</span><strong id="stock-summary-cost-value">UGX —</strong></div>
+                    <div class="stock-potential-profit"><span>Potential Profit</span><strong id="stock-summary-potential-profit">UGX —</strong></div>
+                    <div class="summary-line"><span>Value at selling price</span><strong id="stock-summary-selling-value">UGX —</strong></div>
+                    <div class="summary-line"><span>Profit margin</span><strong class="stock-profit-margin" id="stock-summary-margin">0.0%</strong></div>
+                    <div class="summary-line"><span>Payment method</span><strong id="stock-summary-payment-method">{{ stock.get_payment_method_display }}</strong></div>
+                    <div class="summary-status"><span>Payment status</span><strong class="stock-payment-chip{% if stock.is_paid %} is-paid{% else %} is-unpaid{% endif %}" id="stock-summary-payment-status">{% if stock.is_paid %}Paid{% else %}Unpaid{% endif %}</strong></div>
+                </div>
+                <p class="summary-note">Final prices, stock and balances are validated by the system when you save.</p>
+            </section>
+        </aside>
+    </form>
+</main>
+<script src="{% static 'js/edit_stock.js' %}?v=2" defer></script>
 {% endblock %}

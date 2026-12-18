@@ -1,6 +1,7 @@
-from django import forms
-from decimal import Decimal
 import re
+from decimal import Decimal
+
+from django import forms
 
 from .models import Customer, Deposit, Sale, Stock, Supplier, SupplierCredit
 
@@ -225,15 +226,29 @@ class SupplierCreditForm(forms.ModelForm):
             },
         }
         widgets = {
-            "amount_owed": forms.TextInput(attrs={
+            "supplier": forms.Select(attrs={
+                "required": "required",
+            }),
+            "stock": forms.Select(attrs={
+                "required": "required",
+            }),
+            "amount_owed": forms.NumberInput(attrs={
                 "inputmode": "decimal",
+                "min": "0.01",
                 "placeholder": "Enter amount owed",
+                "required": "required",
+                "step": "0.01",
             }),
-            "amount_paid": forms.TextInput(attrs={
+            "amount_paid": forms.NumberInput(attrs={
                 "inputmode": "decimal",
-                "placeholder": "Enter amount paid",
+                "min": "0",
+                "placeholder": "0",
+                "step": "0.01",
             }),
-            "due_date": forms.DateInput(attrs={"type": "date"}),
+            "due_date": forms.DateInput(attrs={
+                "type": "date",
+                "required": "required",
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -242,17 +257,17 @@ class SupplierCreditForm(forms.ModelForm):
         self.fields["stock"].empty_label = "Select Product"
         self.fields["amount_paid"].required = False
         if not self.is_bound:
-            self.fields["amount_paid"].initial = Decimal("0")
+            self.fields["amount_paid"].initial = Decimal(0)
 
     def clean_amount_owed(self):
         amount_owed = self.cleaned_data["amount_owed"]
-        if amount_owed <= Decimal("0"):
+        if amount_owed <= Decimal(0):
             raise forms.ValidationError("Amount owed must be greater than 0.")
         return amount_owed
 
     def clean_amount_paid(self):
-        amount_paid = self.cleaned_data.get("amount_paid") or Decimal("0")
-        if amount_paid < Decimal("0"):
+        amount_paid = self.cleaned_data.get("amount_paid") or Decimal(0)
+        if amount_paid < Decimal(0):
             raise forms.ValidationError("Amount paid cannot be negative.")
         return amount_paid
 
@@ -278,24 +293,42 @@ class SupplierCreditPaymentForm(forms.Form):
     use_required_attribute = False
 
     payment = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
         error_messages={
             "required": "Payment amount is required.",
             "invalid": "Enter a valid payment amount.",
         },
-        widget=forms.TextInput(attrs={
+        widget=forms.NumberInput(attrs={
+            "class": "payment-amount-input",
             "inputmode": "decimal",
-            "placeholder": "Enter payment amount",
+            "min": "0.01",
+            "placeholder": "Enter payment amount (UGX)",
+            "required": "required",
+            "step": "0.01",
+            "aria-describedby": "payment-amount-help payment-amount-error",
         }),
     )
 
     def __init__(self, *args, credit=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.credit = credit
+        if credit is not None:
+            self.fields["payment"].widget.attrs["max"] = str(
+                max(credit.balance, Decimal(0))
+            )
 
     def clean_payment(self):
         payment = self.cleaned_data["payment"]
-        if payment <= Decimal("0"):
+        if payment <= Decimal(0):
             raise forms.ValidationError("Payment amount must be greater than 0.")
+
+        if self.credit and (
+            self.credit.is_cleared or self.credit.balance <= Decimal(0)
+        ):
+            raise forms.ValidationError(
+                "This supplier credit has already been paid in full."
+            )
 
         if self.credit and payment > self.credit.balance:
             raise forms.ValidationError(
@@ -353,7 +386,7 @@ class AddSaleForm(forms.Form):
     )
     distance_km = forms.DecimalField(
         required=False,
-        initial=Decimal("0"),
+        initial=Decimal(0),
         error_messages={"invalid": "Enter a valid distance."},
         widget=forms.TextInput(attrs={
             "inputmode": "decimal",
@@ -362,7 +395,7 @@ class AddSaleForm(forms.Form):
     )
     amount_paid = forms.DecimalField(
         required=False,
-        initial=Decimal("0"),
+        initial=Decimal(0),
         error_messages={"invalid": "Enter a valid amount paid."},
         widget=forms.TextInput(attrs={
             "inputmode": "decimal",
@@ -402,14 +435,14 @@ class AddSaleForm(forms.Form):
         return quantity_sold
 
     def clean_distance_km(self):
-        distance_km = self.cleaned_data.get("distance_km") or Decimal("0")
-        if distance_km < Decimal("0"):
+        distance_km = self.cleaned_data.get("distance_km") or Decimal(0)
+        if distance_km < Decimal(0):
             raise forms.ValidationError("Distance cannot be negative.")
         return distance_km
 
     def clean_amount_paid(self):
-        amount_paid = self.cleaned_data.get("amount_paid") or Decimal("0")
-        if amount_paid < Decimal("0"):
+        amount_paid = self.cleaned_data.get("amount_paid") or Decimal(0)
+        if amount_paid < Decimal(0):
             raise forms.ValidationError("Amount paid cannot be negative.")
         return amount_paid
 
@@ -537,7 +570,7 @@ class EditSaleForm(forms.Form):
     )
     distance_km = forms.DecimalField(
         required=False,
-        initial=Decimal("0"),
+        initial=Decimal(0),
         error_messages={"invalid": "Enter a valid distance."},
         widget=forms.TextInput(attrs={
             "inputmode": "decimal",
@@ -546,7 +579,7 @@ class EditSaleForm(forms.Form):
     )
     amount_paid = forms.DecimalField(
         required=False,
-        initial=Decimal("0"),
+        initial=Decimal(0),
         error_messages={"invalid": "Enter a valid amount paid."},
         widget=forms.TextInput(attrs={
             "inputmode": "decimal",
@@ -596,25 +629,25 @@ class EditSaleForm(forms.Form):
 
     def clean_unit_selling_price(self):
         unit_selling_price = self.cleaned_data["unit_selling_price"]
-        if unit_selling_price <= Decimal("0"):
+        if unit_selling_price <= Decimal(0):
             raise forms.ValidationError("Unit selling price must be greater than 0.")
         return unit_selling_price
 
     def clean_unit_cost_price(self):
         unit_cost_price = self.cleaned_data["unit_cost_price"]
-        if unit_cost_price <= Decimal("0"):
+        if unit_cost_price <= Decimal(0):
             raise forms.ValidationError("Unit cost price must be greater than 0.")
         return unit_cost_price
 
     def clean_distance_km(self):
-        distance_km = self.cleaned_data.get("distance_km") or Decimal("0")
-        if distance_km < Decimal("0"):
+        distance_km = self.cleaned_data.get("distance_km") or Decimal(0)
+        if distance_km < Decimal(0):
             raise forms.ValidationError("Distance cannot be negative.")
         return distance_km
 
     def clean_amount_paid(self):
-        amount_paid = self.cleaned_data.get("amount_paid") or Decimal("0")
-        if amount_paid < Decimal("0"):
+        amount_paid = self.cleaned_data.get("amount_paid") or Decimal(0)
+        if amount_paid < Decimal(0):
             raise forms.ValidationError("Amount paid cannot be negative.")
         return amount_paid
 
@@ -727,12 +760,12 @@ class StockForm(forms.ModelForm):
 
     def clean_unit_cost(self):
         unit_cost = self.cleaned_data["unit_cost"]
-        if unit_cost <= Decimal("0"):
+        if unit_cost <= Decimal(0):
             raise forms.ValidationError("Unit cost must be greater than 0.")
         return unit_cost
 
     def clean_selling_price(self):
         selling_price = self.cleaned_data["selling_price"]
-        if selling_price <= Decimal("0"):
+        if selling_price <= Decimal(0):
             raise forms.ValidationError("Selling price must be greater than 0.")
         return selling_price

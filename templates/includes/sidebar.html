@@ -16,7 +16,7 @@
             </a>
         </li>
 
-        <li class = "{% if request.resolver_match.view_name == 'stock_list' %}active{% endif %}">
+        <li class = "{% if request.resolver_match.view_name == 'stock_list' or request.resolver_match.view_name == 'stock_details' %}active{% endif %}">
             <a href="{% url 'stock_list' %}">
                 <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>
                 <span>Stock List</span>
@@ -30,14 +30,14 @@
             </a>
         </li>
         
-        <li class="{% if request.resolver_match.view_name == 'supplier_list' %}active{% endif %}">
+        <li class="{% if request.resolver_match.view_name == 'supplier_list' or request.resolver_match.view_name == 'add_supplier' or request.resolver_match.view_name == 'edit_supplier' %}active{% endif %}">
             <a href="{% url 'supplier_list' %}">
                 <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                 <span>Suppliers</span>
             </a>
         </li>
    
-        <li class="{% if request.resolver_match.view_name == 'supplier_credit_list' %}active{% endif %}">
+        <li class="{% if request.resolver_match.view_name == 'supplier_credit_list' or request.resolver_match.view_name == 'add_supplier_credit' or request.resolver_match.view_name == 'supplier_credit_detail' or request.resolver_match.view_name == 'pay_supplier_credit' %}active{% endif %}">
             <a href="{% url 'supplier_credit_list' %}">
                 <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                 <span>Supplier Credit List</span>

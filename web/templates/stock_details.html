@@ -7,7 +7,7 @@
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/stock_details.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/stock_details.css' %}?v=3">
 {% endblock %}
 
 {% block content %}
@@ -40,9 +40,6 @@
             <div class="stock-overview-copy">
                 <h2 id="product-name">{{ stock.product_name }}</h2>
                 <p class="stock-category-chip"><i class="fas fa-border-all"></i> {{ stock.get_category_display }}</p>
-                <p class="stock-overview-description">
-                    {% if stock.description %}{{ stock.description }}{% else %}<span class="stock-muted">No description provided for this item.</span>{% endif %}
-                </p>
             </div>
             <div class="stock-overview-actions">
                 <span class="stock-detail-status stock-detail-status-{{ stock_status_class }}">
@@ -80,7 +77,6 @@
                 <dl class="stock-detail-list">
                     <div><dt>Product Name:</dt><dd>{{ stock.product_name }}</dd></div>
                     <div><dt>Category:</dt><dd><span class="stock-category-chip"><i class="fas fa-border-all"></i> {{ stock.get_category_display }}</span></dd></div>
-                    <div class="stock-detail-description"><dt>Description:</dt><dd>{% if stock.description %}{{ stock.description }}{% else %}No description provided{% endif %}</dd></div>
                 </dl>
             </article>
 
@@ -116,21 +112,11 @@
                 <dl class="stock-detail-list">
                     <div><dt>Supplier:</dt><dd>{% if stock.supplier %}{{ stock.supplier.name }}{% else %}No supplier assigned{% endif %}</dd></div>
                     <div><dt>Payment Method:</dt><dd>{{ stock.get_payment_method_display }}</dd></div>
-                    <div><dt>Payment Status:</dt><dd>{% if stock.is_paid %}<span class="stock-payment-status stock-payment-status-paid"><i class="fas fa-circle-check"></i> Paid</span>{% else %}<span class="stock-payment-status stock-payment-status-unpaid">Unpaid</span>{% endif %}</dd></div>
+                    <div><dt>Payment Status:</dt><dd>{% if stock_payment_is_paid %}<span class="stock-payment-status stock-payment-status-paid"><i class="fas fa-circle-check"></i> Paid</span>{% else %}<span class="stock-payment-status stock-payment-status-unpaid">Unpaid</span>{% endif %}</dd></div>
                     <div><dt>Credit Due Date:</dt><dd>{% if stock.credit_due_date %}{{ stock.credit_due_date|date:"M j, Y" }}{% else %}N/A{% endif %}</dd></div>
                 </dl>
             </article>
         </section>
-
-        {% if stock.notes %}
-        <section class="stock-notes-panel">
-            <i class="fas fa-file-lines"></i><div><strong>Notes</strong><p>{{ stock.notes }}</p></div>
-        </section>
-        {% else %}
-        <section class="stock-notes-panel stock-notes-empty">
-            <i class="fas fa-file-lines"></i><div><strong>Notes</strong><p>No notes recorded for this item.</p></div>
-        </section>
-        {% endif %}
 
     </main>
 </div>
