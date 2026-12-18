@@ -2,101 +2,52 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}
-    Edit Deposit
-{% endblock %}
-
+{% block title %}Edit Deposit | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/edit_deposit.css' %}">
-{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/edit_deposit.css' %}?v=2">{% endblock %}
 
 {% block content %}
+<main class="edit-deposit-page">
+  <header class="edit-deposit-header">
+    <p class="edit-deposit-eyebrow">DEPOSIT RECORD</p>
+    <h1>Edit <span>Deposit</span></h1>
+    <p>Correct the details of this payment.</p>
+  </header>
 
-<div class="main-content ">
+  {% if messages %}<div class="edit-deposit-messages" aria-live="polite">{% for message in messages %}<p class="edit-deposit-message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
 
-    <div class="card shadow p-4">
-        <h2 class="mb-4">Edit Deposit</h2>
+  <div class="edit-deposit-layout">
+    <section class="edit-deposit-form-card" aria-label="Edit deposit details">
+      <div class="edit-deposit-card-heading"><span class="edit-deposit-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span><div><h2>Payment details</h2><p>Update the customer, sale, amount and method.</p></div></div>
+      <form method="post" class="edit-deposit-form" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="deposit-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% if payment_link_missing %}<div class="deposit-form-warning" role="alert">This historical deposit could not be safely linked to a payment record. It cannot be edited without risking an incorrect sale balance.</div>{% endif %}
 
-        <form method="POST">
-            {% csrf_token %}
+        <div class="deposit-field"><label for="{{ form.customer_name.id_for_label }}">Customer <span aria-hidden="true">*</span></label>{{ form.customer_name }}{% if form.customer_name.errors %}<div class="deposit-field-errors" role="alert">{{ form.customer_name.errors }}</div>{% endif %}</div>
+        <div class="deposit-field"><label for="{{ form.sale.id_for_label }}">Sale <span aria-hidden="true">*</span></label>{{ form.sale }}<small>Only sales belonging to the selected customer are available.</small>{% if form.sale.errors %}<div class="deposit-field-errors" role="alert">{{ form.sale.errors }}</div>{% endif %}</div>
+        <div class="deposit-fields-row">
+          <div class="deposit-field"><label for="{{ form.amount.id_for_label }}">Amount (UGX) <span aria-hidden="true">*</span></label><div class="deposit-amount-control"><span>UGX</span>{{ form.amount }}</div>{% if form.amount.errors %}<div class="deposit-field-errors" role="alert">{{ form.amount.errors }}</div>{% endif %}</div>
+          <div class="deposit-field"><label for="{{ form.payment_method.id_for_label }}">Payment method <span aria-hidden="true">*</span></label>{{ form.payment_method }}{% if form.payment_method.errors %}<div class="deposit-field-errors" role="alert">{{ form.payment_method.errors }}</div>{% endif %}</div>
+        </div>
 
-            
-            <div class="mb-3">
-                <label class="form-label">Customer</label>
+        <div class="edit-deposit-actions"><a class="deposit-cancel-button" href="{% url 'deposit_list' %}">Cancel</a><button class="deposit-submit-button" type="submit" {% if payment_link_missing %}disabled{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Update deposit</button></div>
+      </form>
+    </section>
 
-                <select name="customer_name" class="form-select">
-                    {% for customer in customers %}
-                        <option value="{{ customer.id }}"
-                            {% if customer.id == deposit.customer_name.id %}
-                                selected
-                            {% endif %}
-                        >
-                            {{ customer }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-
-             <!-- Sale -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">Sale</label>
-
-                        <select
-                            name="sale"
-                            class="form-control"
-                            required
-                        >
-
-                           {% for sale in sales %}
-    <option
-        value="{{ sale.id }}"
-        {% if deposit.sale.id == sale.id %}selected{% endif %}
-    >
-        {{ sale.customer.name }} -
-        {{ sale.product.product_name }} -
-        Balance: {{ sale.balance |intcomma }}
-    </option>
-{% endfor %}
-                        </select>
-
-                    </div>
-
-            
-            <div class="mb-3">
-                <label class="form-label">Amount</label>
-
-                <input
-                    type="number"
-                    step="0.01"
-                    name="amount"
-                    value="{{ deposit.amount  }}"
-                    class="form-control"
-                >
-            </div>
-
-            
-            <div class="mb-3">
-                <label class="form-label">Payment Method</label>
-
-                 <select name="payment_method" class="form-control" required>
-                            <option value="cash" {% if deposit.payment_method == 'cash' %}selected{% endif %}>Cash</option>
-                            <option value="mobile_money" {% if deposit.payment_method == 'mobile_money' %}selected{% endif %}>Mobile Money</option>
-                            <option value="bank_transfer" {% if deposit.payment_method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
-                        </select>
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                Update Deposit
-            </button>
-
-        </form>
-    </div>
-
-</div>
+    <aside class="deposit-balance-card" id="deposit-balance-card" data-original-sale="{{ deposit.sale_id }}" data-saved-amount="{{ deposit.amount }}" aria-labelledby="balance-check-title">
+      <div class="balance-card-heading"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/><path d="M17 6h4v4"/></svg></span><div><h2 id="balance-check-title">Balance check</h2><p>Live view of this deposit change.</p></div></div>
+      <dl class="balance-check-list">
+        <div><dt>Current balance</dt><dd id="balance-current">UGX {{ deposit.sale.balance_due|floatformat:2|intcomma }}</dd></div>
+        <div><dt>Saved deposit</dt><dd id="balance-saved">UGX {{ deposit.amount|floatformat:2|intcomma }}</dd></div>
+        <div><dt>New deposit</dt><dd id="balance-new">UGX {{ deposit.amount|floatformat:2|intcomma }}</dd></div>
+      </dl>
+      <div class="balance-after"><span>Balance after update</span><strong id="balance-after-value">UGX {{ deposit.sale.balance_due|floatformat:2|intcomma }}</strong></div>
+      <p class="balance-help">The saved amount is added back only when keeping this deposit on its current sale. Moving it releases the amount from the original sale.</p>
+    </aside>
+  </div>
+</main>
+{{ sale_options|json_script:"deposit-sale-options" }}
+<script src="{% static 'js/edit_deposit.js' %}?v=1" defer></script>
 {% endblock %}

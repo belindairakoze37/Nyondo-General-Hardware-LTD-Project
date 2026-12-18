@@ -10,6 +10,7 @@ from web.models import Customer
 from web.models import Payment
 from web.models import Deposit
 from web.models import SupplierCredit
+from web.services import apply_payment_deltas_to_sales
 from web.forms import (
     StockForm,
     SupplierForm,
@@ -896,22 +897,13 @@ def add_payment(request):
                 elif method_value not in valid_methods:
                     error_message = "Choose a valid payment method."
                 else:
-                    previously_paid = sale.amount_paid or Decimal("0.00")
-
                     payment = Payment(
                         sale=sale,
                         amount=amount,
                         method=method_value,
                     )
                     payment.save()
-
-                    # Payment.save() aggregates payment rows. Preserve any amount
-                    # recorded directly on the sale before payment rows existed.
-                    sale.refresh_from_db()
-                    sale.amount_paid = previously_paid + payment.amount
-                    sale.balance_due = sale.final_total - sale.amount_paid
-                    sale.is_fully_paid = sale.balance_due <= 0
-                    sale.save()
+                    apply_payment_deltas_to_sales({sale.pk: amount})
 
                     Deposit.objects.create(
                         customer_name=sale.customer,
@@ -1054,12 +1046,9 @@ def delete_deposit(request, pk):
         if payment.sale_id != sale.pk or payment.amount != deposit.amount or payment.method != deposit.payment_method:
             messages.error(request, "The linked payment does not match this deposit, so neither record was changed.")
             return redirect("deposit_list")
-        sale.amount_paid = (sale.amount_paid or Decimal("0.00")) - payment.amount
         deposit.delete()
         payment.delete()
-        sale.balance_due = sale.final_total - sale.amount_paid
-        sale.is_fully_paid = sale.balance_due <= 0
-        sale.save(update_fields=["amount_paid", "balance_due", "is_fully_paid"])
+        apply_payment_deltas_to_sales({sale.pk: -payment.amount})
 
     messages.success(request, "Deposit deleted successfully.")
     return redirect("deposit_list")
@@ -1133,11 +1122,6 @@ def edit_deposit(request, pk):
             else:
                 old_amount = payment.amount
                 new_amount = form.cleaned_data["amount"]
-                if target_sale.pk == old_sale.pk:
-                    target_sale.amount_paid = (target_sale.amount_paid or Decimal("0.00")) + new_amount - old_amount
-                else:
-                    old_sale.amount_paid = (old_sale.amount_paid or Decimal("0.00")) - old_amount
-                    target_sale.amount_paid = (target_sale.amount_paid or Decimal("0.00")) + new_amount
 
                 Payment.objects.filter(pk=payment.pk).update(
                     sale=target_sale,
@@ -1150,11 +1134,11 @@ def edit_deposit(request, pk):
                 deposit.payment_method = form.cleaned_data["payment_method"]
                 deposit.save(update_fields=["customer_name", "sale", "amount", "payment_method"])
 
-                affected_sales = {old_sale.pk: old_sale, target_sale.pk: target_sale}
-                for sale in affected_sales.values():
-                    sale.balance_due = sale.final_total - sale.amount_paid
-                    sale.is_fully_paid = sale.balance_due <= 0
-                    sale.save(update_fields=["amount_paid", "balance_due", "is_fully_paid"])
+                deltas = {old_sale.pk: -old_amount}
+                deltas[target_sale.pk] = deltas.get(
+                    target_sale.pk, Decimal("0.00")
+                ) + new_amount
+                apply_payment_deltas_to_sales(deltas)
                 messages.success(request, "Deposit updated successfully.")
                 return redirect("deposit_list")
 

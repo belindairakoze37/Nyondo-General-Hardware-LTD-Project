@@ -376,31 +376,7 @@ class Payment(models.Model):
     )
 
     def save(self, *args, **kwargs):
-
-        # Save payment first
         super().save(*args, **kwargs)
-
-        # Get related sale
-        sale = self.sale
-
-        # Calculate total payments
-        total_payments = Payment.objects.filter(
-            sale=sale
-        ).aggregate(
-            total=models.Sum('amount')
-        )['total'] or Decimal('0.00')
-
-        # Update sale
-        sale.amount_paid = total_payments
-
-        sale.balance_due = (
-            sale.final_total -
-            total_payments
-        )
-
-        sale.is_fully_paid = sale.balance_due <= 0
-
-        sale.save()
 
     def __str__(self):
         return f"Payment for Sale #{self.sale.id}"
