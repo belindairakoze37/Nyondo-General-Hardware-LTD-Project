@@ -664,6 +664,115 @@ class StockDashboardViewTestCase(TestCase):
         self.assertContains(response, "All stock levels are healthy")
 
 
+class StockDetailsViewTestCase(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser(
+            username="stockdetailsadmin",
+            email="stockdetails@example.com",
+            password="testpass",
+        )
+        self.client.force_login(user)
+        self.supplier = Supplier.objects.create(
+            name="Details Supplier",
+            email="details-supplier@example.com",
+            address="Kampala",
+            contact="256770000003",
+        )
+        self.due_date = timezone.localdate() + timedelta(days=30)
+        self.stock = Stock.objects.create(
+            product_name="Iron Bar - 10mm",
+            category="steel",
+            description="High-tensile reinforcement bar.",
+            quantity=12,
+            minimum_stock_level=10,
+            maximum_stock_level=100,
+            reorder_quantity=40,
+            unit="pcs",
+            unit_cost=Decimal("125.50"),
+            selling_price=Decimal("300.00"),
+            supplier=self.supplier,
+            payment_method="credit",
+            credit_due_date=self.due_date,
+            is_paid=False,
+            notes="Inspect packaging on arrival.",
+        )
+
+    def test_details_show_live_product_information_and_actions(self):
+        response = self.client.get(
+            reverse("stock_details", args=[self.stock.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["stock"], self.stock)
+        self.assertEqual(response.context["stock_value"], Decimal("1506.00"))
+        self.assertEqual(response.context["stock_progress_max"], 100)
+        self.assertEqual(response.context["stock_progress_value"], 12)
+        self.assertEqual(response.context["stock_status_label"], "Low Stock")
+        self.assertEqual(response.context["stock_status_class"], "low")
+        self.assertFalse(response.context["stock_reorder_warning"])
+        self.assertContains(response, "Stock Details")
+        self.assertContains(response, "Iron Bar - 10mm")
+        self.assertContains(response, "Steel / Iron Bars")
+        self.assertContains(response, "High-tensile reinforcement bar.")
+        self.assertContains(response, "UGX 1,506")
+        self.assertContains(response, "UGX 126")
+        self.assertContains(response, "UGX 300")
+        self.assertContains(response, self.supplier.name)
+        self.assertContains(response, "Credit (Pay Later)")
+        self.assertContains(response, "Inspect packaging on arrival.")
+        self.assertContains(response, reverse("edit_stock", args=[self.stock.pk]), count=1)
+        self.assertContains(response, reverse("stock_list"))
+        self.assertContains(response, "stock_details.css?v=1")
+        self.assertContains(response, "stock_details.js?v=1")
+        self.assertContains(response, 'aria-label="Breadcrumb"')
+
+    def test_statuses_and_progress_use_saved_stock_levels(self):
+        expected_statuses = [
+            (0, "Out of Stock", "out", "critical"),
+            (5, "Critical", "critical", "critical"),
+            (20, "Low Stock", "low", "low"),
+            (40, "Normal", "normal", "normal"),
+            (101, "Overstock", "overstock", "overstock"),
+        ]
+
+        for quantity, label, status_class, progress_class in expected_statuses:
+            with self.subTest(quantity=quantity):
+                stock = Stock.objects.create(
+                    product_name="Status Product {0}".format(quantity),
+                    category="hardware",
+                    quantity=quantity,
+                    minimum_stock_level=10,
+                    maximum_stock_level=100,
+                    unit_cost=Decimal("10.00"),
+                    selling_price=Decimal("15.00"),
+                )
+                response = self.client.get(
+                    reverse("stock_details", args=[stock.pk])
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context["stock_status_label"], label)
+                self.assertEqual(response.context["stock_status_class"], status_class)
+                self.assertEqual(response.context["stock_progress_class"], progress_class)
+                self.assertEqual(
+                    response.context["stock_progress_value"],
+                    min(quantity, 100),
+                )
+
+    def test_reorder_warning_and_empty_notes_state(self):
+        self.stock.quantity = 8
+        self.stock.notes = ""
+        self.stock.save()
+
+        response = self.client.get(
+            reverse("stock_details", args=[self.stock.pk])
+        )
+
+        self.assertTrue(response.context["stock_reorder_warning"])
+        self.assertContains(response, "At or below the reorder level")
+        self.assertContains(response, "No notes recorded for this item.")
+
+
 class DepositReceiptViewTestCase(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_superuser(

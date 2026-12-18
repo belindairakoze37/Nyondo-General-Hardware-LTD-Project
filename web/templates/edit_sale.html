@@ -10,11 +10,10 @@
 <main class="edit-sale-page" data-original-quantity="{{ sale.quantity_sold }}" data-original-product="{{ sale.product_id }}" data-current-transport="{{ sale.transport_fee }}">
     <header class="edit-hero">
         <nav class="edit-breadcrumb" aria-label="Breadcrumb">
-            <a href="{% url 'admin_dashboard' %}">Home</a><span aria-hidden="true">›</span><a href="{% url 'sale_dashboard' %}">Sales</a><span aria-hidden="true">›</span><a href="{% url 'sale_details' sale.id %}">Sale Details</a><span aria-hidden="true">›</span><span aria-current="page">Edit Sale</span>
+            <a href="{% url 'sale_dashboard' %}">Sales</a><span aria-hidden="true">›</span><a href="{% url 'sale_details' sale.id %}">Sale Details</a><span aria-hidden="true">›</span><span aria-current="page">Edit Sale</span>
         </nav>
         <div class="edit-hero-content">
             <div><p class="edit-eyebrow">TRANSACTION #{{ sale.id }}</p><h1>Edit <span>Sale</span></h1><p class="edit-hero-description">Update transaction information, manage payment details and review changes before saving.</p></div>
-            <a class="edit-back-link" href="{% url 'sale_details' sale.id %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>Back to Sale Details</a>
         </div>
     </header>
 

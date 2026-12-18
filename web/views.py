@@ -159,10 +159,45 @@ def stock_dashboard(request):
 
 @login_required
 def stock_details(request, pk):
-    stock = get_object_or_404(Stock, pk=pk)
+    stock = get_object_or_404(
+        Stock.objects.select_related("supplier"),
+        pk=pk,
+    )
+
+    status_details = {
+        "critical": ("Critical", "critical"),
+        "low": ("Low Stock", "low"),
+        "normal": ("Normal", "normal"),
+        "overstock": ("Overstock", "overstock"),
+    }
+    if stock.quantity <= 0:
+        stock_status_label, stock_status_class = "Out of Stock", "out"
+    else:
+        stock_status_label, stock_status_class = status_details.get(
+            stock.status,
+            ("Normal", "normal"),
+        )
+
+    stock_progress_max = max(stock.maximum_stock_level, 1)
 
     context = {
-        "stock": stock
+        "stock": stock,
+        "stock_value": stock.quantity * stock.unit_cost,
+        "stock_profit": stock.selling_price - stock.unit_cost,
+        "stock_progress_percent": min(
+            100,
+            max(0, round(stock.quantity * 100 / stock_progress_max)),
+        ),
+        "stock_progress_max": stock_progress_max,
+        "stock_progress_value": min(max(stock.quantity, 0), stock_progress_max),
+        "stock_status_label": stock_status_label,
+        "stock_status_class": stock_status_class,
+        "stock_progress_class": (
+            "critical"
+            if stock_status_class in ("critical", "out")
+            else stock_status_class
+        ),
+        "stock_reorder_warning": stock.quantity <= stock.minimum_stock_level,
     }
     return render(request, "stock_details.html", context)
 
