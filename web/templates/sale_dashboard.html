@@ -1,167 +1,157 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static humanize %}
 
-{% load humanize %}
-
-{% block title %}
-  Sales Dashboard
-{% endblock %}
-
+{% block title %}Sales Dashboard | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/sale_dashboard.css' %}?v=3">{% endblock %}
 
-{% block  extra_css %}
-  <link rel="stylesheet" href="{% static 'css/sale_dashboard.css' %}">
-{% endblock %}
-    
 {% block content %}
-
-  
-    <div class="main-content">
-      
-      <div class="page-header">
-        <h2> Sales Dashboard</h2>
-        <p>
-         {{ current_date|date:"d M Y" }} • Track your sales performance
-        </p>
-      </div>
-
-      
-      <div class="cards">
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-calendar-day"></i> Today's Sales</h3>
-            
-          </div>
-          <div class="card-value">
-            UGX {{ total_sales_today|default:"0"|floatformat:0 |intcomma}}
-          </div>
-          <div class="card-footer">Sales made today</div>
+<main class="sales-dashboard-page">
+    <header class="sales-dashboard-hero">
+        <nav class="dashboard-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'sale_dashboard' %}">Sales</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Sales Dashboard</span>
+        </nav>
+        <div class="dashboard-hero-content">
+            <span class="dashboard-hero-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 16 4-4 3 3 5-7"/></svg>
+            </span>
+            <div class="dashboard-hero-copy">
+                <h1>Sales <span>Dashboard</span></h1>
+                <p>Track your sales performance and business growth.</p>
+            </div>
+            <span class="dashboard-date">{{ current_date|date:"d M Y" }}</span>
         </div>
+    </header>
 
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-chart-line"></i> Total Revenue</h3>
-            
-          </div>
-          <div class="card-value">
-            UGX {{ total_revenue|default:"0"|floatformat:0 |intcomma }}
-          </div>
-          <div class="card-footer">All-time sales revenue</div>
+    <section class="sales-metrics" aria-label="Sales statistics">
+        <article class="metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value">UGX {{ total_sales_today|default:"0"|floatformat:0|intcomma }}</strong>
+                <h2>Today's Sales</h2>
+            </div>
+        </article>
+
+        <article class="metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4h3v4M12 16V8h3v8M17 16V5h3v11"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value">UGX {{ total_revenue|default:"0"|floatformat:0|intcomma }}</strong>
+                <h2>Total Revenue</h2>
+            </div>
+        </article>
+
+        <article class="metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 7h13v11H2zM15 11h4l3 3v4h-7z"/><circle cx="6.5" cy="19" r="2"/><circle cx="18.5" cy="19" r="2"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value">UGX {{ total_transport|default:"0"|floatformat:0|intcomma }}</strong>
+                <h2>Transport Fees</h2>
+            </div>
+        </article>
+
+        <article class="metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8M8 16h6"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value">{{ total_transactions|default:"0"|intcomma }}</strong>
+                <h2>Total Sales Transactions</h2>
+            </div>
+        </article>
+
+        <article class="metric-card metric-card-profit">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="5" rx="6" ry="2.5"/><path d="M3 5v8c0 1.4 2.7 2.5 6 2.5M3 9c0 1.4 2.7 2.5 6 2.5M3 13c0 1.4 2.7 2.5 6 2.5"/><circle cx="17" cy="16" r="5"/><path d="M17 13v6M19 14.5h-3a1 1 0 0 0 0 2h2a1 1 0 0 1 0 2h-3"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value">UGX {{ total_profit|default:"0"|floatformat:0|intcomma }}</strong>
+                <h2>Total Profit</h2>
+            </div>
+        </article>
+
+        <article class="metric-card metric-card-best">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5M8 21h8M9 17h6v4H9z"/></svg></span>
+            <div class="metric-copy">
+                <strong class="metric-value best-seller-value">{{ best_selling.product__product_name|default:"—" }}</strong>
+                <h2>Best Seller</h2>
+            </div>
+        </article>
+    </section>
+
+    <section class="dashboard-panel transactions-panel" aria-labelledby="transactions-title">
+        <header class="panel-header">
+            <div class="panel-heading">
+                <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+                <div>
+                    <h2 id="transactions-title">Recent Transactions</h2>
+                    <p>The latest sales recorded across your business.</p>
+                </div>
+            </div>
+            <a class="view-all-link" href="{% url 'sale_list' %}">View All <span aria-hidden="true">→</span></a>
+        </header>
+
+        <div class="transactions-table-scroll">
+            <table class="transactions-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Quantity</th>
+                        <th scope="col">Transport</th>
+                        <th scope="col">Total (UGX)</th>
+                        <th scope="col">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in recent_sales %}
+                    <tr>
+                        <td class="transaction-product">{{ sale.product.product_name }}</td>
+                        <td>{{ sale.quantity_sold|intcomma }}</td>
+                        <td class="transaction-money">UGX {{ sale.transport_fee|floatformat:0|intcomma }}</td>
+                        <td class="transaction-money transaction-total">UGX {{ sale.final_total|floatformat:0|intcomma }}</td>
+                        <td><span class="transaction-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>{{ sale.sale_date|date:"d M Y" }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td class="transactions-empty" colspan="5">
+                            <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span>
+                            <strong>No sales records yet</strong>
+                            <span>New transactions will appear here.</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
+    </section>
 
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-truck"></i> Transport Fees</h3>
-            
-          </div>
-          <div class="card-value">
-            UGX {{ total_transport|default:"0"|floatformat:0 |intcomma}}
-          </div>
-          <div class="card-footer">Total delivery fees collected</div>
-        </div>
+    <section class="dashboard-panel top-products-panel" aria-labelledby="top-products-title">
+        <header class="panel-header">
+            <div class="panel-heading">
+                <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span>
+                <div>
+                    <h2 id="top-products-title">Top Selling Products</h2>
+                    <p>Your best-performing products by quantity sold.</p>
+                </div>
+            </div>
+            <a class="view-all-link" href="{% url 'sale_list' %}?sort=top">View All <span aria-hidden="true">→</span></a>
+        </header>
 
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-exchange-alt"></i> Transactions</h3>
-            
-          </div>
-          <div class="card-value">{{ total_transactions|default:"0" }}</div>
-          <div class="card-footer">Total sales transactions</div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-chart-line"></i> Total Profit</h3>
-            
-          </div>
-          <div class="card-value" style="color: #2e7d32">
-            UGX {{ total_profit|default:"0"|floatformat:0 |intcomma}}
-          </div>
-          <div class="card-footer">Net profit from sales</div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3><i class="fas fa-crown"></i> Best Seller</h3>
-            
-          </div>
-          <div class="card-value" style="font-size: 20px">
-            {{ best_selling.product__product_name|default:"—" }}
-          </div>
-          <div class="card-footer">Top performing product</div>
-        </div>
-      </div>
-
-      <!-- Recent Sales Section -->
-      <div class="section">
-        <div class="section-header">
-          <h3> Recent Transactions</h3>
-          <a href="{% url 'sale_list' %}">View All →</a>
-        </div>
-
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th> Quantity</th>
-              <th> Transport</th>
-              <th> Total (UGX)</th>
-              <th> Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for sale in recent_sales %}
-            <tr>
-              <td><strong>{{ sale.product }}</strong></td>
-              <td>{{ sale.quantity_sold }}</td>
-              <td>UGX {{ sale.transport_fee|floatformat:0 |intcomma}}</td>
-              <td>UGX {{ sale.final_total|floatformat:0 |intcomma}}</td>
-              <td>
-                <span class="badge-info">{{ sale.sale_date|date:"d M Y" }}</span>
-              </td>
-            </tr>
+        <div class="top-products-list">
+            {% for product in top_products %}
+            <article class="top-product-item">
+                <span class="product-rank">{{ forloop.counter }}</span>
+                <div class="top-product-details">
+                    <h3>{{ product.product__product_name }}</h3>
+                    <p>Sold: {{ product.total_sold|intcomma }} units</p>
+                </div>
+                <strong class="top-product-revenue">UGX {{ product.total_revenue|floatformat:0|intcomma }}</strong>
+            </article>
             {% empty %}
-            <tr>
-              <td colspan="5" style="text-align: center">
-                No sales records available
-              </td>
-            </tr>
+            <div class="top-products-empty">
+                <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span>
+                <strong>No sales data available yet</strong>
+                <span>Product rankings will appear after your first sale.</span>
+            </div>
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="section">
-        <div class="section-header">
-          <h3> Top Selling Products</h3>
-          <a href="{% url 'sale_list' %}?sort=top">View All →</a>
         </div>
-
-        {% for product in top_products %}
-        <div class="top-product-item">
-          <div class="top-product-info">
-            <div>
-              
-            </div>
-            <div class="top-product-details">
-              <h4>{{ product.product__product_name }}</h4>
-              <p>Sold: {{ product.total_sold }} units</p>
-            </div>
-          </div>
-          <div class="top-product-revenue">
-            UGX {{ product.total_revenue|floatformat:0 |intcomma}}
-          </div>
-        </div>
-        {% empty %}
-        <div class="success-message">
-          <i class="fas fa-chart-line"></i>
-          <p>No sales data available yet</p>
-        </div>
-        {% endfor %}
-      </div>
-
-    </div>
-    {% endblock %}
- 
+    </section>
+</main>
+{% endblock %}
