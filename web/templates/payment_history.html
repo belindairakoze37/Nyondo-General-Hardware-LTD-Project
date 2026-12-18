@@ -1,102 +1,211 @@
 {% extends 'base.html' %}
+{% load humanize static %}
 
-{% load humanize %}
-
-{% load static %}
-
-{% block title %}
-    Payment History | Dashboard
-{% endblock %}
-
+{% block title %}Payment History | Nyondo General Hardware{% endblock %}
 {% block sidebar %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
-
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/payment_history.css' %}">
+  <link rel="stylesheet" href="{% static 'css/payment_history.css' %}?v=10">
 {% endblock %}
-    
+
 {% block content %}
-    
-<div class="container">
-
-    <h1>Payment History</h1>
-
-    {% for message in messages %}
-        <div class="payment-history-message payment-history-message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
-    {% endfor %}
-    
-    <div class="summary-bar">
-        <div class="summary-item">
-            <div class="summary-label">Total Transactions</div>
-            <div class="summary-value">{{ payments|length }}</div>
+<main class="payment-history-page">
+  <header class="payment-page-header">
+    <nav class="payment-breadcrumb" aria-label="Breadcrumb">
+      <a href="{% url 'sale_dashboard' %}">Sales</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Payment History</span>
+    </nav>
+    <div class="payment-hero-content">
+      <div class="payment-page-title">
+        <span class="payment-header-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3V7.5Z"/><path d="M2.5 8H18a2 2 0 0 0 2-2M16 13h5"/><circle cx="16" cy="13" r=".7"/></svg>
+        </span>
+        <div>
+          <h1>Payment <span>History</span></h1>
+          <p>Track and manage customer payments, monitor collections and review transaction records.</p>
         </div>
+      </div>
+    </div>
+  </header>
 
-        <div class="summary-item">
-            <div class="summary-label">Latest Payment</div>
-            <div class="summary-value">
-                {% if latest_payment %}
-                    {{ latest_payment.payment_date|date:"M d, Y" }}
-                {% else %}
-                    —
-                {% endif %}
-            </div>
+  {% if messages %}
+    <div class="payment-flashes" aria-live="polite">
+      {% for message in messages %}
+        <p class="payment-flash payment-flash--{{ message.tags|default:'info' }}" role="status">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="payment-page-body">
+    <section class="payment-summary-grid" aria-label="Payment summary">
+      <article class="payment-summary-card">
+        <span class="summary-icon summary-icon--yellow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h2"/></svg>
+        </span>
+        <div>
+          <strong>{% if total_transactions < 10 %}0{% endif %}{{ total_transactions|intcomma }}</strong>
+          <p>Total Transactions</p>
         </div>
+      </article>
+      <article class="payment-summary-card">
+        <span class="summary-icon summary-icon--orange" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+        </span>
+        <div>
+          <strong>UGX {{ total_collected|floatformat:0|intcomma }}</strong>
+          <p>Total Collected</p>
+        </div>
+      </article>
+      <article class="payment-summary-card">
+        <span class="summary-icon summary-icon--navy" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <div>
+          <strong>{{ active_customers|intcomma }}</strong>
+          <p>Active Customers</p>
+        </div>
+      </article>
+    </section>
+
+    <form class="payment-filter-form" method="get" action="{% url 'payment_history' %}">
+      <label class="payment-search-field">
+        <span class="visually-hidden">Search by customer, phone or sale ID</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" name="q" value="{{ query }}" placeholder="Search customer, phone or sale ID..." autocomplete="off">
+      </label>
+
+      <label class="payment-select-field">
+        <span class="visually-hidden">Payment method</span>
+        <select name="method">
+          <option value="">All Payment Methods</option>
+          {% for method, label in payment_methods %}
+            <option value="{{ method }}" {% if selected_method == method %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="payment-select-field">
+        <span class="visually-hidden">Payment date range</span>
+        <select name="date_range">
+          {% for value, label in date_ranges.items %}
+            <option value="{{ value }}" {% if selected_date_range == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <a class="payment-filter-reset" href="{% url 'payment_history' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg>
+        Reset filters
+      </a>
+      <button class="visually-hidden" type="submit">Apply filters</button>
+    </form>
+
+    <section class="payment-history-card" aria-labelledby="recent-payments-title">
+      <div class="payment-table-heading">
+        <span class="payment-table-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8h9M8 12h9M8 16h9M5.5 8h.01M5.5 12h.01M5.5 16h.01"/></svg>
+        </span>
+        <h2 id="recent-payments-title">Recent Payments</h2>
+      </div>
+
+    <div class="payment-table-scroll">
+      <table class="payment-history-table">
+        <thead>
+          <tr>
+            <th scope="col">Customer</th>
+            <th scope="col">Amount (UGX)</th>
+            <th scope="col">Payment Method</th>
+            <th scope="col">Date</th>
+            <th scope="col">Sale #</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for payment in payments %}
+            <tr>
+              <td>
+                <div class="payment-customer">
+                  <span>
+                    <strong>{{ payment.sale.customer.name|default:"Walk-in customer" }}</strong>
+                    {% if payment.sale.customer.contact %}
+                      <small>{{ payment.sale.customer.contact }}</small>
+                    {% else %}
+                      <small>No phone recorded</small>
+                    {% endif %}
+                  </span>
+                </div>
+              </td>
+              <td class="payment-amount">UGX {{ payment.amount|floatformat:0|intcomma }}</td>
+              <td>
+                <span class="method-badge method-badge--{{ payment.method }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+                  {{ payment.get_method_display }}
+                </span>
+              </td>
+              <td><time datetime="{{ payment.payment_date|date:'Y-m-d' }}">{{ payment.payment_date|date:"M d, Y" }}</time></td>
+              <td><a class="sale-reference-link" href="{% url 'sale_details' payment.sale_id %}">#{{ payment.sale_id }}</a></td>
+              <td>
+                <div class="payment-row-actions">
+                  <a class="payment-action payment-action--sale" href="{% url 'sale_details' payment.sale_id %}" aria-label="View sale {{ payment.sale_id }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>View Sale</span>
+                  </a>
+                  <a class="payment-action payment-action--receipt" href="{% url 'sale_receipt' payment.sale_id %}" aria-label="Receipt for sale {{ payment.sale_id }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+                    <span>Receipt</span>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td class="payment-empty-state" colspan="6">
+                <span aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+                </span>
+                <strong>No payments found</strong>
+                <small>Try changing your search or filters.</small>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
 
-    <table>
-        <thead>
-        <tr>
-            <th>Customer</th>
-            <th>Amount</th>
-            <th>Payment Method</th>
-            <th>Date</th>
-            <th>Sale</th>
-        </tr>
-        </thead>
+    <div class="payment-table-footer">
+      {% if paginator.count %}
+        <p class="payment-record-count">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} payments</p>
+      {% else %}
+        <p class="payment-record-count">Showing 0 payments</p>
+      {% endif %}
 
-        <tbody>
-
-        {% for payment in payments %}
-            <tr>
-                <td>
-                    <strong>{{ payment.sale.customer.name }}</strong><br>
-                    <small style="color: gray;">
-                        {{ payment.sale.customer.contact }}
-                    </small>
-                </td>
-
-                <td>
-                    UGX {{ payment.amount|floatformat:2 |intcomma}}
-                </td>
-
-                
-                <td>
-                    <span class="method-badge {{ payment.method }}">
-                        {{ payment.get_method_display }}
-                    </span>
-                </td>
-
-                <td>
-                    {{ payment.payment_date|date:"M d, Y" }}
-                </td>
-
-                <td>
-                    <a class="link" href="{% url 'sale_details' payment.sale.id %}">
-                        View Sale #{{ payment.sale.id }}
-                    </a>
-                </td>
-            </tr>
-        {% empty %}
-            <tr>
-                <td colspan="5" class="empty">
-                    No payments found
-                </td>
-            </tr>
-        {% endfor %}
-
-        </tbody>
-    </table>
-
-</div>
+      {% if paginator.num_pages > 1 %}
+        <nav class="payment-pagination" aria-label="Payment history pages">
+          {% if page_obj.has_previous %}
+            <a class="page-control" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page">Previous</a>
+          {% else %}
+            <span class="page-control is-disabled" aria-disabled="true">Previous</span>
+          {% endif %}
+          {% for page_number in page_range %}
+            {% if page_number == page_ellipsis %}
+              <span class="page-ellipsis" aria-hidden="true">&hellip;</span>
+            {% else %}
+              <a class="page-number{% if page_obj.number == page_number %} is-current{% endif %}"
+                 href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_number }}"
+                 {% if page_obj.number == page_number %}aria-current="page"{% endif %}>{{ page_number }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <a class="page-control" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page">Next</a>
+          {% else %}
+            <span class="page-control is-disabled" aria-disabled="true">Next</span>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </div>
+  </section>
+  </div>
+</main>
+<script src="{% static 'js/payment_history.js' %}?v=3" defer></script>
 {% endblock %}

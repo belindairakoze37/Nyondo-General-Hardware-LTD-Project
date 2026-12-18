@@ -1,39 +1,35 @@
-﻿import re
+﻿import datetime
+import re
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.deletion import ProtectedError
+from django.db.models.functions import TruncDate
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.shortcuts import render,redirect,get_object_or_404
-from web.models import Supplier
-from web.models import Stock
-from web.models import Sale
-from web.models import Customer
-from web.models import Payment
-from web.models import Deposit
-from web.models import SupplierCredit
-from web.services import apply_payment_deltas_to_sales
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
 from web.forms import (
-    StockForm,
-    SupplierForm,
-    SupplierCreditForm,
-    SupplierCreditPaymentForm,
     AddSaleForm,
-    EditSaleForm,
     CustomerCreateForm,
     CustomerEditForm,
     DepositEditForm,
+    EditSaleForm,
+    StockForm,
+    SupplierCreditForm,
+    SupplierCreditPaymentForm,
+    SupplierForm,
 )
-from decimal import Decimal, InvalidOperation
-import datetime
-from datetime import timedelta
-from django.db import IntegrityError, transaction
-from django.db.models.deletion import ProtectedError
-from django.core.paginator import Paginator
-from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_POST
-from django.db.models import Q
-from django.db.models.functions import TruncDate
-from zoneinfo import ZoneInfo
+from web.models import Customer, Deposit, Payment, Sale, Stock, Supplier, SupplierCredit
+from web.services import apply_payment_deltas_to_sales
 
 # Create your views here.
 
@@ -938,15 +934,77 @@ def add_payment(request):
 
 @login_required
 def payment_history(request):
-    payments = Payment.objects.all().order_by(
-        '-payment_date'
-    )
+    today = timezone.localdate()
+    query = request.GET.get("q", "").strip()
+    selected_method = request.GET.get("method", "").strip()
+    selected_date_range = request.GET.get("date_range", "all").strip()
 
-    latest_payment = payments.first()
+    payments = Payment.objects.select_related(
+        "sale",
+        "sale__customer",
+    ).order_by("-payment_date", "-pk")
+    if query:
+        sale_id_match = re.fullmatch(
+            r"(?:sale\s*#?\s*)?(\d+)",
+            query,
+            flags=re.IGNORECASE,
+        )
+        if sale_id_match and Sale.objects.filter(
+            pk=int(sale_id_match.group(1))
+        ).exists():
+            payments = payments.filter(sale_id=int(sale_id_match.group(1)))
+        else:
+            payments = payments.filter(
+                Q(sale__customer__name__icontains=query)
+                | Q(sale__customer__contact__icontains=query)
+            )
 
+    valid_methods = dict(Payment.PAYMENT_METHOD_CHOICES)
+    if selected_method not in valid_methods:
+        selected_method = ""
+    if selected_method:
+        payments = payments.filter(method=selected_method)
+
+    date_ranges = {
+        "all": "All dates",
+        "today": "Today",
+        "last_7_days": "Last 7 days",
+        "this_month": "This month",
+    }
+    if selected_date_range not in date_ranges:
+        selected_date_range = "all"
+    if selected_date_range == "today":
+        payments = payments.filter(payment_date=today)
+    elif selected_date_range == "last_7_days":
+        payments = payments.filter(
+            payment_date__gte=today - timedelta(days=6),
+            payment_date__lte=today,
+        )
+    elif selected_date_range == "this_month":
+        payments = payments.filter(payment_date__gte=today.replace(day=1))
+
+    paginator = Paginator(payments, 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    filter_params = request.GET.copy()
+    filter_params.pop("page", None)
+    payment_totals = Payment.objects.aggregate(total_collected=Sum("amount"))
     context = {
-        "payments": payments,
-        "latest_payment": latest_payment
+        "payments": page_obj.object_list,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "page_range": paginator.get_elided_page_range(page_obj.number),
+        "page_ellipsis": paginator.ELLIPSIS,
+        "filter_query": filter_params.urlencode(),
+        "query": query,
+        "selected_method": selected_method,
+        "selected_date_range": selected_date_range,
+        "payment_methods": Payment.PAYMENT_METHOD_CHOICES,
+        "date_ranges": date_ranges,
+        "total_transactions": Payment.objects.count(),
+        "total_collected": payment_totals["total_collected"] or Decimal("0.00"),
+        "active_customers": Payment.objects.filter(
+            sale__customer__isnull=False,
+        ).values("sale__customer_id").distinct().count(),
     }
 
     return render(
@@ -954,6 +1012,50 @@ def payment_history(request):
         "payment_history.html",
         context
     )
+
+
+@login_required
+@require_POST
+def delete_payment_history(request, pk):
+    return_url = request.POST.get("next", "")
+    error_message = None
+
+    with transaction.atomic():
+        payment = get_object_or_404(
+            Payment.objects.select_for_update(),
+            pk=pk,
+        )
+        sale = Sale.objects.select_for_update().get(pk=payment.sale_id)
+        deposit = Deposit.objects.select_for_update().filter(
+            payment_id=payment.pk
+        ).first()
+
+        if deposit and (
+            deposit.sale_id != sale.pk
+            or deposit.amount != payment.amount
+            or deposit.payment_method != payment.method
+        ):
+            error_message = (
+                "The linked deposit does not match this payment, so neither record was changed."
+            )
+        else:
+            if deposit:
+                deposit.delete()
+            payment.delete()
+            apply_payment_deltas_to_sales({sale.pk: -payment.amount})
+
+    if error_message:
+        messages.error(request, error_message)
+    else:
+        messages.success(request, "Payment deleted successfully.")
+
+    if not url_has_allowed_host_and_scheme(
+        return_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect("payment_history")
+    return redirect(return_url)
 
 
 @login_required

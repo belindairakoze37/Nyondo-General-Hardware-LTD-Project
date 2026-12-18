@@ -48,6 +48,7 @@ urlpatterns = [
     path('payment/add', views.add_payment, name="add_payment"),
     path('payment/add/', views.add_payment, name="add_payment_trailing_slash"),
     path('payment/history', views.payment_history, name="payment_history"),
+    path('payment/history/delete/<int:pk>/', views.delete_payment_history, name="delete_payment_history"),
     path('sale/customer_credit_list/', views.credit_list, name="credit_list"),
     path('deposit_list/', views.deposit_list, name="deposit_list"),
     path('deposit_list/delete/<int:pk>/', views.delete_deposit, name="delete_deposit"),

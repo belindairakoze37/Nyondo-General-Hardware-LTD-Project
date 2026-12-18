@@ -42,7 +42,7 @@
           </a>
         </li>
         
-        <li class="{% if request.resolver_match.view_name == 'deposit_list' or request.resolver_match.view_name == 'edit_deposit' %}active{% endif %}">
+        <li class="{% if request.resolver_match.view_name == 'deposit_list' or request.resolver_match.view_name == 'edit_deposit' or request.resolver_match.view_name == 'payment_history' or request.resolver_match.view_name == 'deposit_receipt' %}active{% endif %}">
           <a href="{% url 'deposit_list' %}">
             <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
             <span>Deposits</span>
