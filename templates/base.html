@@ -45,5 +45,10 @@
 
 <link rel="stylesheet" href="{% static 'css/sidebar-typography.css' %}?v=2">
 
- </body>
+ <script>
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) { window.location.reload(); }
+  });
+</script>
+</body>
 </html>   

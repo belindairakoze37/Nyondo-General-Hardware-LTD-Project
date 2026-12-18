@@ -2228,3 +2228,17 @@ class PaymentHistoryViewTestCase(TestCase):
         response = self.client.get(reverse("payment_history"))
         self.assertEqual(response.status_code, 302)
         self.assertIn("/users/login/", response.url)
+
+
+class BackButtonCacheTests(TestCase):
+    def test_logged_in_pages_are_not_cached_and_logout_blocks_access(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        user = get_user_model().objects.create_user("cachetester", password="pass12345")
+        self.client.force_login(user)
+        response = self.client.get(reverse("deposit_list"))
+        self.assertIn("no-store", response["Cache-Control"])
+        self.client.get(reverse("user_logout"))
+        response = self.client.get(reverse("deposit_list"))
+        self.assertEqual(response.status_code, 302)
