@@ -27,3 +27,17 @@ html,body{margin:0;min-height:0}body{overflow-x:hidden;overflow-y:auto}.page-con
 .password-toggle .eye-slash{opacity:1;transition:opacity .15s ease}
 .password-toggle[aria-pressed="true"] .eye-slash{opacity:0}
 
+/* Autofill: Chrome paints its own pale background, so cover it with the field colour.
+   The border and orange ring stay on the .input-group wrapper, like the password field. */
+.input-group input:-webkit-autofill,
+.input-group input:-webkit-autofill:hover,
+.input-group input:-webkit-autofill:focus,
+.input-group input:-webkit-autofill:active {
+  -webkit-text-fill-color: #F1F5F9;
+  caret-color: #F1F5F9;
+  -webkit-box-shadow: 0 0 0 1000px #0A1221 inset;
+  box-shadow: 0 0 0 1000px #0A1221 inset;
+  border: 0;
+  border-radius: 13px;
+  transition: background-color 9999s ease-in-out 0s;
+}
