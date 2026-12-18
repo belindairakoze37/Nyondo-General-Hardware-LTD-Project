@@ -1,0 +1,864 @@
+:root {
+    --receipt-ink: #17213f;
+    --receipt-muted: #526078;
+    --receipt-line: #e8ebf1;
+    --receipt-page: #f1f3f8;
+    --receipt-navy: #111c35;
+    --receipt-yellow: #ffc400;
+    --receipt-blue: #287fa5;
+    --receipt-shadow: 0 8px 24px rgba(17, 28, 53, 0.1);
+}
+
+body:has(.deposit-receipt-page) {
+    display: block !important;
+    position: relative;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--receipt-page);
+    color: var(--receipt-ink);
+    font-family: Inter, Arial, sans-serif;
+}
+
+body:has(.deposit-receipt-page) > .page-content {
+    position: relative !important;
+    left: 280px !important;
+    box-sizing: border-box !important;
+    width: calc(100% - 280px) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 22px 30px 28px !important;
+    overflow: visible !important;
+}
+
+.deposit-receipt-page,
+.deposit-receipt-page * {
+    box-sizing: border-box;
+}
+
+.deposit-receipt-page {
+    display: flex;
+    width: 100%;
+    max-width: 1500px;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0 auto;
+    color: var(--receipt-ink);
+    font-family: Inter, Arial, sans-serif;
+}
+
+.deposit-receipt-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 145px;
+    padding: 17px 26px 20px;
+    border-radius: 16px;
+    background: linear-gradient(100deg, rgba(17, 28, 53, 0.95), rgba(17, 28, 53, 0.68)), url("../images/hammers.png") center 48% / cover no-repeat;
+    box-shadow: var(--receipt-shadow);
+    color: #fff;
+}
+
+.receipt-breadcrumb {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 12px;
+    color: #e2e8f0;
+    font-size: 13px;
+}
+
+.receipt-breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.receipt-breadcrumb a:hover {
+    color: var(--receipt-yellow);
+}
+
+.receipt-breadcrumb span[aria-hidden] {
+    color: #cbd5e1;
+}
+
+.receipt-hero-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.hero-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--receipt-yellow);
+    color: var(--receipt-navy);
+}
+
+.hero-icon svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.receipt-eyebrow {
+    margin: 0 0 2px;
+    color: #f3d66f;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.receipt-hero-content h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(26px, 2.6vw, 34px);
+    line-height: 1.15;
+}
+
+.receipt-hero-content h1 span {
+    color: var(--receipt-yellow);
+}
+
+.receipt-hero-content p:last-child {
+    margin: 4px 0 0;
+    color: #e2e8f0;
+    font-size: 14px;
+}
+
+.deposit-receipt-card {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #e3e7ed;
+    border-bottom: 5px solid var(--receipt-navy);
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: var(--receipt-shadow);
+}
+
+.business-header {
+    display: flex;
+    min-height: 76px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 13px 24px;
+    border-bottom: 4px solid var(--receipt-yellow);
+    background: linear-gradient(110deg, #111c35, #1d2b4a);
+    color: #fff;
+}
+
+.business-brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+}
+
+.business-mark {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    place-items: center;
+    color: var(--receipt-yellow);
+}
+
+.business-mark svg {
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.business-brand h2 {
+    margin: 0;
+    color: var(--receipt-yellow);
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.01em;
+}
+
+.business-brand p {
+    margin: 5px 0 0;
+    color: #e5e9f2;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.business-tagline {
+    margin: 0;
+    color: #fff;
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.receipt-body {
+    padding: 15px 22px 16px;
+}
+
+.official-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 0 auto 13px;
+}
+
+.official-title > span {
+    height: 1px;
+    flex: 1;
+    background: #a7b3c5;
+}
+
+.official-title h2 {
+    margin: 0;
+    color: var(--receipt-ink);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.transaction-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 20px;
+    padding: 0 4px 14px;
+    border-bottom: 1px solid var(--receipt-line);
+}
+
+.transaction-fact {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+}
+
+.fact-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf2fb;
+    color: #1c3e70;
+}
+
+.fact-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.transaction-fact > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.transaction-fact small {
+    color: var(--receipt-muted);
+    font-size: 12px;
+}
+
+.transaction-fact strong {
+    overflow-wrap: anywhere;
+    color: var(--receipt-ink);
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.method-badge {
+    width: fit-content;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e4f0ff;
+    color: #21558a !important;
+}
+
+.financial-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 12px;
+    padding: 12px 15px;
+    border: 1px solid #f4e3a9;
+    border-radius: 13px;
+    background: linear-gradient(105deg, #fff8df, #fff4d1);
+}
+
+.summary-item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 13px;
+    padding: 0 12px;
+}
+
+.summary-item + .summary-item {
+    border-left: 1px solid #e6b83d;
+    padding-left: 24px;
+}
+
+.summary-icon {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+}
+
+.summary-icon svg {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.amount-icon {
+    background: #ffe28a;
+    color: #765000;
+}
+
+.balance-icon {
+    background: #e0edf7;
+    color: #1c66a0;
+}
+
+.summary-item > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summary-label {
+    color: var(--receipt-muted);
+    font-size: 13px;
+}
+
+.summary-item strong {
+    overflow-wrap: anywhere;
+    color: var(--receipt-ink);
+    font-size: clamp(18px, 2.3vw, 25px);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.summary-item + .summary-item strong {
+    color: #1d5e9a;
+}
+
+.receipt-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding-top: 13px;
+    text-align: center;
+}
+
+.receipt-closing p {
+    margin: 0;
+    color: var(--receipt-ink);
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 700;
+}
+
+.receipt-closing span,
+.receipt-closing small {
+    color: var(--receipt-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.receipt-closing small {
+    margin-top: 3px;
+    color: #728096;
+    font-size: 10px;
+}
+
+.receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 11px;
+}
+
+.receipt-action {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 1px solid var(--receipt-navy);
+    border-radius: 999px;
+    font: 700 13px Inter, Arial, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.16s, background 0.16s, box-shadow 0.16s;
+}
+
+.receipt-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(17, 28, 53, 0.15);
+}
+
+.receipt-action:focus-visible,
+.deposit-receipt-page a:focus-visible {
+    outline: 3px solid #d59f00;
+    outline-offset: 3px;
+}
+
+.receipt-action svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.print-action {
+    background: var(--receipt-navy);
+    color: #fff;
+}
+
+.print-action:hover {
+    background: #1d2b4a;
+}
+
+.back-action {
+    border-color: #e1e6ee;
+    background: #fff;
+    color: var(--receipt-navy);
+}
+
+.back-action:hover {
+    background: #f8fafc;
+}
+
+.dashboard-footer {
+    position: relative !important;
+    left: 280px !important;
+    box-sizing: border-box !important;
+    width: calc(100% - 280px) !important;
+    margin: 0 !important;
+    padding: 25px 30px 0 !important;
+    border-top: 3px solid var(--receipt-yellow) !important;
+    border-radius: 0 !important;
+    background: var(--receipt-navy) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    font-family: Inter, Arial, sans-serif;
+}
+
+.footer-columns {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 28px;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding-bottom: 20px;
+}
+
+.footer-columns section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.footer-columns h2,
+.footer-columns h3 {
+    margin: 0 0 3px;
+    color: #fff;
+    font-size: 14px;
+}
+
+.footer-columns section:first-child h2 {
+    color: var(--receipt-yellow);
+    font-size: 18px;
+    letter-spacing: 0.08em;
+}
+
+.footer-columns p,
+.footer-columns a {
+    margin: 0;
+    color: #cbd0e0;
+    font-size: 13px;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.footer-columns a:hover {
+    color: var(--receipt-yellow);
+}
+
+.footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.17);
+    color: #cbd0e0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+    body:has(.deposit-receipt-page) > .page-content {
+        padding: 20px 22px 26px !important;
+    }
+
+    .business-header {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+}
+
+@media (max-width: 760px) {
+    body:has(.deposit-receipt-page) > .sidebar {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+    }
+
+    .sidebar .logo {
+        margin: 0 0 8px;
+        padding: 17px 20px;
+    }
+
+    .sidebar .nav-links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+        padding: 0 12px 10px;
+    }
+
+    .sidebar .nav-links li {
+        margin: 0;
+    }
+
+    .sidebar .nav-links li a {
+        min-height: 43px;
+        padding: 8px 10px;
+        font-size: 14px;
+    }
+
+    .sidebar .bottom {
+        margin-top: 0;
+        padding: 8px 12px 12px;
+    }
+
+    .sidebar .bottom a {
+        min-height: 42px;
+        padding: 8px 10px;
+    }
+
+    body:has(.deposit-receipt-page) > .page-content {
+        left: 0 !important;
+        width: 100% !important;
+        padding: 18px 16px 23px !important;
+    }
+
+    .deposit-receipt-page {
+        gap: 15px;
+    }
+
+    .deposit-receipt-hero {
+        min-height: 0;
+        padding: 16px 19px 19px;
+    }
+
+    .dashboard-footer {
+        left: 0 !important;
+        width: 100% !important;
+        padding: 22px 18px 0 !important;
+    }
+
+    .footer-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+    }
+
+    .footer-columns section:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 500px) {
+    body:has(.deposit-receipt-page) > .page-content {
+        padding: 14px 12px 19px !important;
+    }
+
+    .deposit-receipt-hero {
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .receipt-breadcrumb {
+        gap: 7px;
+        margin-bottom: 11px;
+        font-size: 12px;
+    }
+
+    .receipt-hero-content {
+        align-items: flex-start;
+        gap: 11px;
+    }
+
+    .hero-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .hero-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .receipt-hero-content h1 {
+        font-size: 27px;
+    }
+
+    .receipt-hero-content p:last-child {
+        font-size: 12px;
+    }
+
+    .deposit-receipt-card {
+        border-radius: 12px;
+    }
+
+    .business-header {
+        align-items: flex-start;
+        padding: 13px 15px;
+    }
+
+    .business-mark,
+    .business-mark svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    .business-brand {
+        gap: 8px;
+    }
+
+    .business-brand h2 {
+        font-size: 21px;
+    }
+
+    .business-brand p {
+        font-size: 9px;
+    }
+
+    .business-tagline {
+        display: none;
+    }
+
+    .receipt-body {
+        padding: 13px 12px 14px;
+    }
+
+    .official-title {
+        gap: 8px;
+        margin-bottom: 11px;
+    }
+
+    .official-title h2 {
+        font-size: 15px;
+    }
+
+    .transaction-info {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 0 2px 12px;
+    }
+
+    .fact-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .fact-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .financial-summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 11px;
+        padding: 12px;
+    }
+
+    .summary-item {
+        gap: 11px;
+        padding: 3px 2px;
+    }
+
+    .summary-item + .summary-item {
+        padding: 11px 2px 3px;
+        border-top: 1px solid #e6b83d;
+        border-left: 0;
+    }
+
+    .summary-icon {
+        width: 46px;
+        height: 46px;
+    }
+
+    .summary-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .summary-item strong {
+        font-size: 20px;
+    }
+
+    .receipt-closing {
+        padding-top: 11px;
+    }
+
+    .receipt-closing p {
+        font-size: 13px;
+    }
+
+    .receipt-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .receipt-action {
+        width: 100%;
+        min-height: 43px;
+    }
+
+    .footer-columns {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 17px;
+    }
+
+    .footer-columns section:first-child {
+        grid-column: auto;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        gap: 5px;
+    }
+}
+
+@page {
+    size: A4 portrait;
+    margin: 12mm;
+}
+
+@media print {
+    html,
+    body {
+        width: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+
+    body:has(.deposit-receipt-page) > :not(.page-content) {
+        display: none !important;
+    }
+
+    body:has(.deposit-receipt-page) > .page-content {
+        position: static !important;
+        left: 0 !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    body:has(.deposit-receipt-page) > .page-content > .deposit-receipt-page {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .deposit-receipt-page > .screen-only,
+    .dashboard-footer {
+        display: none !important;
+    }
+
+    .deposit-receipt-card {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .business-header {
+        background: var(--receipt-navy) !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .financial-summary,
+    .amount-icon,
+    .balance-icon,
+    .method-badge {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

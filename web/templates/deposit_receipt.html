@@ -1,371 +1,101 @@
-{% load humanize %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deposit Receipt | Nyondo Hardware</title>
+{% extends 'base.html' %}
+{% load static humanize %}
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% block title %}Deposit Receipt | Nyondo General Hardware{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block sidenav %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/deposit_receipt.css' %}?v=2">{% endblock %}
 
-        body {
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            background: #f0f2f8;
-            padding: 40px 28px;
-            color: #1a2634;
-        }
-
-        .receipt-wrapper {
-            max-width: 780px;
-            margin: 0 auto;
-        }
-
-        .receipt-container {
-            background: white;
-            border-radius: 24px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
-            overflow: hidden;
-            border: 1px solid #eef2f6;
-            transition: all 0.2s ease;
-        }
-
-        
-        .receipt-header {
-            background: #111927;
-            padding: 28px 32px;
-            text-align: center;
-            border-bottom: 1px solid #2a3a4a;
-        }
-
-        .receipt-header h1 {
-            font-size: 1.9rem;
-            font-weight: 700;
-            letter-spacing: -0.3px;
-            background: linear-gradient(135deg, #ffffff, #cbd5e6);
-            background-clip: text;
-            -webkit-background-clip: text;
-            color: transparent;
-            margin-bottom: 8px;
-        }
-
-        .receipt-header p {
-            color: #94a3b8;
-            font-size: 0.8rem;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            font-weight: 500;
-        }
-
-        
-        .receipt-content {
-            padding: 32px;
-        }
-
-    
-        .receipt-info {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 18px;
-            margin-bottom: 32px;
-            background: #f8fafd;
-            padding: 18px 20px;
-            border-radius: 20px;
-            border: 1px solid #eef2f8;
-        }
-
-        .info-block {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .info-label {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #5a6e7c;
-        }
-
-        .info-value {
-            font-weight: 600;
-            font-size: 0.9rem;
-            color: #1e2f3f;
-            font-family: 'JetBrains Mono', monospace;
-            background: white;
-            padding: 5px 12px;
-            border-radius: 40px;
-            display: inline-block;
-            width: fit-content;
-            border: 1px solid #e2e8f0;
-        }
-
-        
-        .deposit-details {
-            background: #fafcff;
-            border-radius: 20px;
-            padding: 20px 24px;
-            margin-bottom: 28px;
-            border: 1px solid #eef2f6;
-        }
-
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 0;
-            font-size: 0.95rem;
-            border-bottom: 1px solid #e9edf2;
-        }
-
-        .detail-row:last-child {
-            border-bottom: none;
-        }
-
-        .detail-label {
-            font-weight: 700;
-            color: #2c3e50;
-            letter-spacing: 0.2px;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-        }
-
-        .detail-value {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 600;
-            color: #1a2c3c;
-            background: #f8fafd;
-            padding: 4px 12px;
-            border-radius: 40px;
-            font-size: 0.9rem;
-        }
-
-        
-        .balance-highlight {
-            background: #eef3fc;
-            border-radius: 20px;
-            margin-top: 8px;
-        }
-
-        .balance-highlight .detail-label {
-            color: #1e6f9f;
-        }
-
-        .balance-highlight .detail-value {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: #0f4c71;
-            background: #e3edf9;
-        }
-
-        .method-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #eef2ff;
-            padding: 4px 14px;
-            border-radius: 40px;
-            font-family: monospace;
-        }
-
-        
-        .receipt-footer {
-            background: #f8fafd;
-            padding: 20px 32px;
-            text-align: center;
-            border-top: 1px solid #eef2f6;
-            color: #5a6e7c;
-            font-size: 0.75rem;
-            font-weight: 500;
-        }
-
-        
-        .button-group {
-            margin-top: 28px;
-            display: flex;
-            gap: 16px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 10px 28px;
-            border-radius: 40px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            letter-spacing: 0.3px;
-            gap: 8px;
-            cursor: pointer;
-            border: none;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .print-btn {
-            background: linear-gradient(135deg, #1e2a3a, #0f1722);
-            color: white;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-            border: 1px solid #2c3e4e;
-        }
-
-        .print-btn:hover {
-            background: linear-gradient(135deg, #2c3e50, #1a2532);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
-        }
-        @media print {
-            body {
-                background: white;
-                padding: 0;
-                margin: 0;
-            }
-            .receipt-wrapper {
-                max-width: 100%;
-                margin: 0;
-                padding: 0;
-            }
-            .receipt-container {
-                box-shadow: none;
-                border-radius: 0;
-                border: none;
-            }
-            .button-group {
-                display: none;
-            }
-            .receipt-header {
-                background: #111927;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .detail-value, .info-value {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .btn {
-                display: none;
-            }
-            .receipt-info {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-        }
-
-        .back-btn {
-            background: white;
-            color: #1e6f9f;
-            border: 1px solid #cde0ef;
-        }
-
-        .back-btn:hover {
-            background: #e1edf9;
-            border-color: #9bb7d0;
-            transform: translateY(-2px);
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 20px 16px;
-            }
-            .receipt-content {
-                padding: 20px;
-            }
-            .receipt-header {
-                padding: 20px;
-            }
-            .receipt-info {
-                grid-template-columns: 1fr;
-                gap: 12px;
-            }
-            .detail-row {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 8px;
-            }
-            .detail-value {
-                align-self: flex-start;
-            }
-        }
-
-        .currency-symbol {
-            font-size: 0.7rem;
-            opacity: 0.7;
-        }
-    </style>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-</head>
-<body>
-
-<div class="receipt-wrapper">
-    <div class="receipt-container">
-        <div class="receipt-header">
-            <h1>Nyondo Hardware</h1>
-            <p>Deposit Receipt</p>
-        </div>
-
-        <div class="receipt-content">
-            <div class="receipt-info">
-                <div class="info-block">
-                    <span class="info-label"> Receipt No.</span>
-                    <span class="info-value">DEP-{{ deposit.id }}</span>
-                </div>
-                <div class="info-block">
-                    <span class="info-label"> Date</span>
-                    <span class="info-value">{{ deposit.date|date:"M d, Y" }}</span>
-                </div>
-                <div class="info-block">
-                    <span class="info-label"> Customer</span>
-                    <span class="info-value">{{ deposit.customer_name }}</span>
-                </div>
-                <div class="info-block">
-                    <span class="info-label"> Method</span>
-                    <span class="info-value">{{ deposit.payment_method }}</span>
-                </div>
-            </div>
-
-            
-            <div class="deposit-details">
-                <div class="detail-row">
-                    <span class="detail-label">Deposit Amount</span>
-                    <span class="detail-value">UGX {{ deposit.amount|floatformat:2|intcomma }}</span>
-                </div>
-                <div class="detail-row balance-highlight">
-                    <span class="detail-label">Remaining Balance</span>
-                    <span class="detail-value">UGX {{ balance|floatformat:2|intcomma }}</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Payment Method</span>
-                    <span class="detail-value method-badge">{{ deposit.payment_method }}</span>
-                </div>
-            </div>
-
-            <div style="text-align: center; margin-top: 8px; font-size: 0.7rem; color: #6c86a3;">
-                <span>✓ Deposit recorded on {{ deposit.date|date:"l, M d, Y" }}</span>
+{% block content %}
+<main class="deposit-receipt-page">
+    <header class="deposit-receipt-hero screen-only">
+        <nav class="receipt-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'deposit_list' %}">Deposits</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Deposit Receipt</span>
+        </nav>
+        <div class="receipt-hero-content">
+            <span class="hero-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+            </span>
+            <div>
+                <p class="receipt-eyebrow">TRANSACTION DEP-{{ deposit.pk }}</p>
+                <h1>Deposit <span>Receipt</span></h1>
+                <p>View and print your deposit receipt.</p>
             </div>
         </div>
+    </header>
 
-        <div class="receipt-footer">
-            <span> Thank you for your deposit with Nyondo Hardware </span><br>
-            <span style="font-size: 0.65rem; opacity: 0.7;">For inquiries, please contact support | Trusted hardware partner</span>
+    <article class="deposit-receipt-card" aria-labelledby="receipt-title">
+        <header class="business-header">
+            <div class="business-brand">
+                <span class="business-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M3 10h18M7 21v-7h10v7M7 6l5 2 5-2"/></svg>
+                </span>
+                <div>
+                    <h2>NYONDO</h2>
+                    <p>GENERAL HARDWARE</p>
+                </div>
+            </div>
+            <p class="business-tagline">Building Better Together</p>
+        </header>
+
+        <div class="receipt-body">
+            <div class="official-title">
+                <span></span>
+                <h2 id="receipt-title">Deposit Receipt</h2>
+                <span></span>
+            </div>
+
+            <section class="transaction-info" aria-label="Transaction information">
+                <div class="transaction-fact">
+                    <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+                    <div><small>Receipt No.</small><strong>DEP-{{ deposit.pk }}</strong></div>
+                </div>
+                <div class="transaction-fact">
+                    <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+                    <div><small>Date</small><strong>{{ deposit.date|date:"M d, Y" }}</strong></div>
+                </div>
+                <div class="transaction-fact">
+                    <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg></span>
+                    <div><small>Customer</small><strong>{{ deposit.customer_name.name }}</strong></div>
+                </div>
+                <div class="transaction-fact">
+                    <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
+                    <div><small>Payment Method</small><strong class="method-badge">{{ deposit.get_payment_method_display }}</strong></div>
+                </div>
+            </section>
+
+            <section class="financial-summary" aria-label="Deposit amounts">
+                <div class="summary-item">
+                    <span class="summary-icon amount-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></span>
+                    <div><span class="summary-label">Deposit Amount</span><strong>UGX {{ deposit.amount|floatformat:2|intcomma }}</strong></div>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-icon balance-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>
+                    <div><span class="summary-label">Remaining Balance</span><strong>UGX {{ balance|floatformat:2|intcomma }}</strong></div>
+                </div>
+            </section>
+
+            <footer class="receipt-closing">
+                <p>Thank you for your deposit with Nyondo Hardware!</p>
+                <span>For inquiries, please contact support.</span>
+                <small>Deposit recorded on {{ deposit.date|date:"M d, Y, g:i A" }}</small>
+            </footer>
         </div>
-    </div>
-    <div class="button-group">
-        <button onclick="window.print()" class="btn print-btn">
-            🖨️ Print Receipt
+    </article>
+
+    <nav class="receipt-actions screen-only" aria-label="Receipt actions">
+        <button type="button" class="receipt-action print-action" onclick="window.print()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6zM18 12h.01"/></svg>
+            Print Receipt
         </button>
-        <a href="{% url 'deposit_list' %}" class="btn back-btn">
-            ← Back to Deposits
+        <a class="receipt-action back-action" href="{% url 'deposit_list' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M20 12H9"/></svg>
+            Back to Deposits
         </a>
-    </div>
-</div>
-</body>
-</html>
+    </nav>
+</main>
+{% endblock %}
+
+{% block footer %}{% include 'includes/admin_footer.html' %}{% endblock %}
