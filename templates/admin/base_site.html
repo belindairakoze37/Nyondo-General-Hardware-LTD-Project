@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/footer.css' %}?v=1">
+{% endblock %}
+
+{% block footer %}
+    {% include "includes/footer_content.html" %}
+{% endblock %}

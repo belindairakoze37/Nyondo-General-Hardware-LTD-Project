@@ -10,4 +10,4 @@ class LoginPasswordToggleTests(TestCase):
         self.assertContains(response, 'type="password"')
         self.assertContains(response, 'class="eye-slash"')
         self.assertContains(response, 'aria-pressed="false"')
-        self.assertContains(response, "login.css?v=3")
+        self.assertContains(response, "login.css?v=4")

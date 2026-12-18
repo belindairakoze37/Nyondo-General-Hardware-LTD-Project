@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+  <link rel="stylesheet" href="{% static 'css/footer.css' %}?v=1">
 </head>
 <body>
 <main>
@@ -40,7 +41,7 @@
   <section class="benefits section"><div class="wrap benefit-grid"><article><h3>Never run out of stock</h3><p>Keep an eye on products and restock with confidence.</p></article><article><h3>Track credit owed</h3><p>Know what customers owe and follow payments.</p></article><article><h3>Figures when you log in</h3><p>Get a clear view of shop performance on your dashboard.</p></article></div></section>
   <section class="cta"><div class="wrap cta-inner"><h2>Ready to manage the shop?</h2><a class="button button-dark" href="{% url 'login' %}">Login to System <span aria-hidden="true">→</span></a></div></section>
 </main>
-<footer class="footer"><div class="wrap footer-inner"><strong>Nyondo General Hardware</strong><p><span>Location: Nansana, Kampala</span><span>Phone: +256781714327</span></p></div></footer>
+{% include "includes/footer.html" %}
 </body>
 </html>
 
