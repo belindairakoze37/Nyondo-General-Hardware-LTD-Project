@@ -52,7 +52,7 @@ class SharedFooterTestCase(TestCase):
         self.assertContains(response, "Nyondo General Hardware Ltd. All Rights Reserved.")
         self.assertContains(response, "Belinda Irakoze")
         self.assertContains(response, "Secure &amp; Reliable")
-        self.assertContains(response, "footer.css?v=1")
+        self.assertContains(response, "footer.css?v=2")
 
     def test_landing_login_and_admin_dashboard_use_the_shared_footer(self):
         for url in (
@@ -1702,6 +1702,27 @@ class AddSupplierCreditViewTestCase(TestCase):
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertContains(response, reverse("supplier_credit_list"))
         self.assertContains(response, '<li class="active">')
+
+    def test_duplicate_stock_choices_show_identifying_details(self):
+        duplicate_stock = Stock.objects.create(
+            product_name=self.stock.product_name,
+            category=self.stock.category,
+            description="A separate stock record with the same product name",
+            quantity=857,
+            unit="bags",
+            unit_cost=self.stock.unit_cost,
+            selling_price=self.stock.selling_price,
+            supplier=self.supplier,
+        )
+
+        response = self.client.get(reverse("add_supplier_credit"))
+
+        self.assertEqual(response.status_code, 200)
+        stock_choices = str(response.context["form"]["stock"])
+        self.assertIn(f"Stock #{self.stock.pk}", stock_choices)
+        self.assertIn(f"Stock #{duplicate_stock.pk}", stock_choices)
+        self.assertIn("857 Bags", stock_choices)
+        self.assertIn(self.supplier.name, stock_choices)
 
     def test_valid_submission_redirects_and_places_new_credit_first(self):
         previous_credit = SupplierCredit.objects.create(

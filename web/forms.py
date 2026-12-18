@@ -255,6 +255,19 @@ class SupplierCreditForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["supplier"].empty_label = "Select Supplier"
         self.fields["stock"].empty_label = "Select Product"
+        self.fields["stock"].queryset = Stock.objects.select_related(
+            "supplier"
+        ).order_by("product_name", "pk")
+
+        def stock_label(stock):
+            supplier_name = stock.supplier.name if stock.supplier_id else "No supplier"
+            return (
+                f"{stock.product_name} - Stock #{stock.pk} | {supplier_name} | "
+                f"{stock.quantity} {stock.get_unit_display()} | "
+                f"UGX {stock.unit_cost:,.2f}/unit"
+            )
+
+        self.fields["stock"].label_from_instance = stock_label
         self.fields["amount_paid"].required = False
         if not self.is_bound:
             self.fields["amount_paid"].initial = Decimal(0)
