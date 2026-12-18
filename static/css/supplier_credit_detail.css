@@ -1,88 +1,599 @@
-.detail-card {
-    max-width: 800px;
-    font-family: Arial, sans-serif;
-    margin-left: 300px;
-    background: white;
-    padding: 35px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
-}
-
-.detail-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    flex-wrap: wrap;
+.supplier-credit-detail-page {
     gap: 15px;
 }
 
-.detail-header h2 {
-    color: #1a3a5f;
+body:has(.supplier-credit-detail-page) > .page-content {
+    padding-left: 36px !important;
 }
 
-.detail-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
+.supplier-credit-detail-page .stock-edit-hero {
+    min-height: 205px;
+    padding: 18px 28px 20px;
 }
 
-.detail-item {
-    background: #f8fafc;
-    padding: 20px;
-    border-radius: 8px;
+.supplier-credit-detail-page .stock-edit-hero .edit-breadcrumb {
+    margin-bottom: 15px;
 }
 
-.detail-item label {
-    display: block;
-    font-size: 13px;
-    color: #666;
-    margin-bottom: 8px;
-    text-transform: uppercase;
+.credit-detail-panel {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid #dce3f0;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
 }
 
-.detail-item p {
-    font-size: 18px;
-    font-weight: 600;
-    color: #222;
-}
-
-.status-badge {
-    padding: 8px 14px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.cleared {
-    background: #dff5e4;
-    color: #1d7a35;
-}
-
-.pending {
-    background: #fff1d6;
-    color: #b26a00;
-}
-
-.detail-actions {
-    margin-top: 30px;
-}
-
-.action-buttons {
+.credit-detail-panel-heading {
     display: flex;
+    min-height: 43px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 13px;
+    background: linear-gradient(100deg, #0f1b33, #172548);
+    color: #fff;
+}
+
+.credit-detail-panel-title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+}
+
+.credit-detail-heading-icon {
+    display: grid;
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    place-items: center;
+    color: #fcd34d;
+}
+
+.credit-detail-heading-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.credit-detail-panel-heading h2 {
+    min-width: 0;
+    margin: 0;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+.credit-detail-overview-meta {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
     gap: 10px;
 }
 
-.view-btn {
-    background: #34495e;
-    color: white;
-    padding: 8px 14px;
-    border-radius: 5px;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
+.credit-detail-overview-meta .credit-status {
+    min-height: 25px;
+    padding: 3px 9px;
+    font-size: 11px;
 }
 
-.view-btn:hover {
-    background: #22313f;
+.credit-detail-reference {
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.credit-detail-summary-body {
+    padding: 8px;
+}
+
+.supplier-credit-detail-page .credit-detail-summary-body .credit-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.supplier-credit-detail-page .credit-summary-card {
+    min-height: 64px;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.supplier-credit-detail-page .credit-summary-icon {
+    width: 35px;
+    height: 35px;
+    flex: 0 0 35px;
+    border-radius: 10px;
+}
+
+.supplier-credit-detail-page .credit-summary-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.supplier-credit-detail-page .credit-summary-card h3 {
+    margin: 0 0 3px;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.supplier-credit-detail-page .credit-summary-card p {
+    margin: 0;
+    color: #14213d;
+    font-size: clamp(15px, 1.45vw, 19px);
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.credit-detail-info-body {
+    padding: 10px 14px;
+}
+
+.credit-detail-subsections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.credit-detail-subsection {
+    min-width: 0;
+}
+
+.credit-detail-subsection + .credit-detail-subsection {
+    padding-left: 18px;
+    border-left: 1px solid #dce3f0;
+}
+
+.credit-detail-subsection h3 {
+    margin: 0 0 4px;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.credit-detail-info-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.credit-detail-info-list > div {
+    display: grid;
+    grid-template-columns: minmax(100px, .7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.credit-detail-info-list > div:last-child {
+    border-bottom: 0;
+}
+
+.credit-detail-info-list dt {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.credit-detail-info-list dt svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    fill: none;
+    stroke: #334155;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.credit-detail-info-list dd {
+    min-width: 0;
+    margin: 0;
+    color: #14213d;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.credit-detail-info-list dd a {
+    color: #075985;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.credit-detail-info-list dd a:hover {
+    text-decoration: underline;
+}
+
+.credit-detail-info-list .credit-detail-muted {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.credit-detail-lower-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+    align-items: stretch;
+    gap: 16px;
+}
+
+.credit-transaction-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+}
+
+.credit-transaction-list > div {
+    grid-template-columns: minmax(92px, .75fr) minmax(0, 1fr);
+    gap: 7px;
+    padding: 8px 0;
+}
+
+.credit-transaction-list dt {
+    font-size: 11px;
+}
+
+.credit-transaction-list dd {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.credit-transaction-list dd .credit-status {
+    min-height: 22px;
+    padding: 3px 8px;
+    font-size: 10px;
+}
+
+.credit-progress-card .credit-detail-panel-heading {
+    gap: 8px;
+}
+
+.credit-detail-progress-percent {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: #fcd34d;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.credit-detail-progress-body {
+    padding: 12px 14px;
+}
+
+.credit-detail-progress-track {
+    width: 100%;
+    height: 11px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e2e8f0;
+}
+
+.credit-detail-progress-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #fcd34d, #f59e0b);
+    transition: width .25s ease;
+}
+
+.credit-detail-progress-amounts {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.credit-detail-progress-amounts span:last-child {
+    text-align: right;
+}
+
+.credit-detail-progress-amounts strong {
+    color: #0f1b33;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.credit-detail-payment-action {
+    display: flex;
+    justify-content: center;
+    margin-top: 11px;
+}
+
+.credit-detail-make-payment,
+.credit-detail-paid-full {
+    display: inline-flex;
+    width: 100%;
+    max-width: 260px;
+    min-height: 39px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.credit-detail-make-payment {
+    background: linear-gradient(90deg, #fcd34d, #f59e0b);
+    color: #0f1b33;
+    box-shadow: 0 3px 8px rgba(146, 64, 14, .16);
+    transition: filter .16s ease, transform .16s ease;
+}
+
+.credit-detail-make-payment:hover {
+    filter: brightness(.97);
+    transform: translateY(-1px);
+}
+
+.credit-detail-make-payment svg,
+.credit-detail-paid-full svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.credit-detail-paid-full {
+    border-color: #bbf7d0;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.credit-detail-history-empty {
+    display: flex;
+    min-height: 75px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #fff;
+}
+
+.credit-detail-history-empty > span {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border-radius: 10px;
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.credit-detail-history-empty svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.credit-detail-history-empty > div {
+    min-width: 0;
+}
+
+.credit-detail-history-empty strong {
+    color: #0f1b33;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.credit-detail-history-empty p {
+    margin: 3px 0 0;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.credit-detail-history-table-wrap {
+    overflow-x: auto;
+}
+
+.credit-detail-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.credit-detail-history-table th,
+.credit-detail-history-table td {
+    padding: 13px 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.credit-detail-history-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.credit-detail-history-table td {
+    color: #14213d;
+    font-size: 13px;
+}
+
+.credit-detail-history-table td:last-child {
+    color: #101d3d;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.supplier-credit-detail-page :focus-visible {
+    outline: 3px solid #fcd34d;
+    outline-offset: 3px;
+}
+
+body:has(.supplier-credit-detail-page) .sidebar .nav-links li.active a {
+    background: linear-gradient(90deg, #fcd34d, #f59e0b);
+    color: #0f1b33;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, .24);
+}
+
+body:has(.supplier-credit-detail-page) .sidebar .nav-links li.active a .sidebar-icon {
+    color: #0f1b33;
+}
+
+@media (max-width: 1000px) {
+    body:has(.supplier-credit-detail-page) > .page-content {
+        padding-left: 28px !important;
+    }
+
+    .credit-detail-lower-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .supplier-credit-detail-page .credit-detail-summary-body .credit-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .supplier-credit-detail-page .credit-summary-card:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 850px) {
+    .credit-detail-subsections {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .credit-detail-subsection + .credit-detail-subsection {
+        padding: 12px 0 0;
+        border-top: 1px solid #dce3f0;
+        border-left: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    body:has(.supplier-credit-detail-page) > .page-content {
+        padding-left: 16px !important;
+    }
+
+    .supplier-credit-detail-page .credit-detail-summary-body .credit-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .supplier-credit-detail-page .credit-summary-card:last-child {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .supplier-credit-detail-page {
+        gap: 15px;
+    }
+
+    .supplier-credit-detail-page .stock-edit-hero {
+        min-height: 0;
+        padding: 16px;
+    }
+
+    .credit-detail-panel-heading {
+        min-height: 41px;
+        padding: 7px 10px;
+    }
+
+    .credit-detail-panel-heading h2 {
+        font-size: 13px;
+    }
+
+    .credit-detail-overview-meta {
+        gap: 6px;
+    }
+
+    .credit-detail-overview-meta .credit-status {
+        min-height: 22px;
+        padding: 2px 7px;
+        font-size: 10px;
+    }
+
+    .credit-detail-reference {
+        font-size: 9px;
+    }
+
+    .credit-detail-summary-body {
+        padding: 8px;
+    }
+
+    .supplier-credit-detail-page .credit-detail-summary-body .credit-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .supplier-credit-detail-page .credit-summary-card {
+        min-height: 64px;
+    }
+
+    .supplier-credit-detail-page .credit-summary-card:last-child {
+        grid-column: auto;
+    }
+
+    .supplier-credit-detail-page .credit-summary-card p {
+        font-size: 16px;
+    }
+
+    .credit-detail-info-body {
+        padding: 10px 12px;
+    }
+
+    .credit-detail-info-list > div {
+        grid-template-columns: minmax(90px, .65fr) minmax(0, 1fr);
+    }
+
+    .credit-transaction-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .credit-transaction-list > div {
+        grid-template-columns: minmax(110px, .8fr) minmax(0, 1fr);
+    }
+
+    .credit-detail-history-empty {
+        align-items: flex-start;
+        padding: 11px 12px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .credit-detail-make-payment,
+    .credit-detail-progress-track > span {
+        transition: none;
+    }
 }

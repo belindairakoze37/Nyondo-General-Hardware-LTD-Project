@@ -2,101 +2,292 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}
-    Supplier Credit Detail
-{% endblock %}
-
+{% block title %}Supplier Credit Details | NYONDO Hardware System{% endblock %}
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/supplier_credit_detail.css' %}">
+    <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/supplier_credit_list.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/supplier_credit_detail.css' %}?v=4">
 {% endblock %}
 
 {% block content %}
-
-<div class="container">
-
-    <div class="detail-card">
-
-        <div class="detail-header">
-
-            <h2>Supplier Credit Detail</h2>
-
-            {% if credit.is_cleared %}
-
-                <span class="status-badge cleared">
-                    Cleared
+<main class="edit-stock-page supplier-credit-detail-page">
+    <header class="edit-hero stock-edit-hero supplier-credit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'stock_dashboard' %}">Home</a>
+            <span aria-hidden="true">›</span>
+            <a href="{% url 'supplier_credit_list' %}">Supplier Credit List</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Credit Details</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div class="supplier-credit-hero-copy">
+                <p class="edit-eyebrow">SUPPLIER FINANCE</p>
+                <h1>Supplier <span>Credit Details</span></h1>
+                <p class="edit-hero-description">View supplier credit information, monitor outstanding balances and manage payments.</p>
+            </div>
+            <div class="supplier-credit-hero-tools">
+                <span class="supplier-credit-hero-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="5" y="10" width="38" height="28" rx="4"/>
+                        <path d="M5 18h38M11 30h10"/>
+                        <circle cx="35" cy="29" r="3"/>
+                    </svg>
                 </span>
+            </div>
+        </div>
+    </header>
 
-            {% else %}
-
-                <span class="status-badge pending">
-                    Pending
+    <section class="edit-card credit-detail-panel credit-detail-overview" aria-labelledby="credit-overview-heading">
+        <header class="credit-detail-panel-heading">
+            <div class="credit-detail-panel-title">
+                <span class="credit-detail-heading-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>
                 </span>
+                <h2 id="credit-overview-heading">Credit Overview</h2>
+            </div>
+            <div class="credit-detail-overview-meta">
+                {% if credit.is_cleared or credit.balance <= 0 %}
+                <span class="credit-status credit-status-paid">Paid</span>
+                {% elif credit.due_date < today %}
+                <span class="credit-status credit-status-overdue">Overdue</span>
+                {% elif credit.amount_paid > 0 %}
+                <span class="credit-status credit-status-partial">Partially Paid</span>
+                {% else %}
+                <span class="credit-status credit-status-pending">Pending</span>
+                {% endif %}
+                <span class="credit-detail-reference">Reference: #{{ credit.id }}</span>
+            </div>
+        </header>
 
-            {% endif %}
-
+        <div class="credit-detail-summary-body">
+            <div class="credit-summary-grid" aria-label="Credit financial summary">
+                <article class="credit-summary-card credit-summary-total">
+                    <span class="credit-summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M6 14h4"/></svg>
+                    </span>
+                    <div>
+                        <h3>Total Amount Owed</h3>
+                        <p>UGX {{ credit.amount_owed|floatformat:0|intcomma }}</p>
+                    </div>
+                </article>
+                <article class="credit-summary-card credit-summary-paid">
+                    <span class="credit-summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/><path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/></svg>
+                    </span>
+                    <div>
+                        <h3>Total Amount Paid</h3>
+                        <p>UGX {{ credit.amount_paid|floatformat:0|intcomma }}</p>
+                    </div>
+                </article>
+                <article class="credit-summary-card credit-summary-balance">
+                    <span class="credit-summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6ZM17 6l-4 8h8l-4-8Z"/><path d="M5 21h14"/></svg>
+                    </span>
+                    <div>
+                        <h3>Outstanding Balance</h3>
+                        <p>UGX {{ credit.balance|floatformat:0|intcomma }}</p>
+                    </div>
+                </article>
+            </div>
         </div>
+    </section>
 
-        <div class="detail-grid">
-
-            <div class="detail-item">
-                <label>Supplier</label>
-                <p>{{ credit.supplier.name }}</p>
+    <section class="edit-card credit-detail-panel credit-detail-info-card" aria-labelledby="supplier-product-heading">
+        <header class="credit-detail-panel-heading">
+            <div class="credit-detail-panel-title">
+                <span class="credit-detail-heading-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/></svg>
+                </span>
+                <h2 id="supplier-product-heading">Supplier &amp; Product Information</h2>
             </div>
-
-            <div class="detail-item">
-                <label>Product</label>
-                <p>{{ credit.stock.product_name }}</p>
+        </header>
+        <div class="credit-detail-info-body">
+            <div class="credit-detail-subsections">
+                <section class="credit-detail-subsection" aria-labelledby="supplier-info-heading">
+                    <h3 id="supplier-info-heading">Supplier Information</h3>
+                    <dl class="credit-detail-info-list">
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M10 13v8M14 13v8"/></svg>Name</dt>
+                            <dd>{{ credit.supplier.name }}</dd>
+                        </div>
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email</dt>
+                            <dd>{% if credit.supplier.email %}<a href="mailto:{{ credit.supplier.email }}">{{ credit.supplier.email }}</a>{% else %}<span class="credit-detail-muted">Not recorded</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h4l2 5-3 2a15 15 0 0 0 4 4l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2Z"/></svg>Contact</dt>
+                            <dd>{% if credit.supplier.contact %}<a href="tel:{{ credit.supplier.contact }}">{{ credit.supplier.contact }}</a>{% else %}<span class="credit-detail-muted">Not recorded</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Address</dt>
+                            <dd>{% if credit.supplier.address %}{{ credit.supplier.address }}{% else %}<span class="credit-detail-muted">Not recorded</span>{% endif %}</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="credit-detail-subsection" aria-labelledby="product-info-heading">
+                    <h3 id="product-info-heading">Product Information</h3>
+                    <dl class="credit-detail-info-list">
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>Name</dt>
+                            <dd>{{ credit.stock.product_name }}</dd>
+                        </div>
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>Category</dt>
+                            <dd>{{ credit.stock.get_category_display|default:"Not recorded" }}</dd>
+                        </div>
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="1"/><circle cx="16" cy="12" r="1"/><circle cx="10" cy="19" r="1"/></svg>Product ID</dt>
+                            <dd>#{{ credit.stock_id }}</dd>
+                        </div>
+                        {% if credit.stock.description %}
+                        <div>
+                            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>Description</dt>
+                            <dd>{{ credit.stock.description }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                </section>
             </div>
-
-            <div class="detail-item">
-                <label>Amount Owed</label>
-                <p>
-                    UGX {{ credit.amount_owed|floatformat:0|intcomma }}
-                </p>
-            </div>
-
-            <div class="detail-item">
-                <label>Amount Paid</label>
-                <p>
-                    UGX {{ credit.amount_paid|floatformat:0|intcomma }}
-                </p>
-            </div>
-
-            <div class="detail-item">
-                <label>Remaining Balance</label>
-                <p>
-                    UGX {{ credit.balance|floatformat:0|intcomma }}
-                </p>
-            </div>
-
-            <div class="detail-item">
-                <label>Due Date</label>
-                <p>{{ credit.due_date }}</p>
-            </div>
-
         </div>
+    </section>
 
-        {% if not credit.is_cleared %}
+    <div class="credit-detail-lower-grid">
+        <section class="edit-card credit-detail-panel credit-transaction-card" aria-labelledby="transaction-details-heading">
+            <header class="credit-detail-panel-heading">
+                <div class="credit-detail-panel-title">
+                    <span class="credit-detail-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 4h16v18H4zM8 8h8M8 12h8M8 16h4"/><path d="M8 2v4M16 2v4"/></svg>
+                    </span>
+                    <h2 id="transaction-details-heading">Credit Transaction Details</h2>
+                </div>
+            </header>
+            <div class="credit-detail-info-body">
+                <dl class="credit-detail-info-list credit-transaction-list">
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M6 14h4"/></svg>Amount Owed</dt>
+                        <dd>UGX {{ credit.amount_owed|floatformat:0|intcomma }}</dd>
+                    </div>
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Created Date</dt>
+                        <dd class="credit-detail-muted">Not recorded</dd>
+                    </div>
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/><path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/></svg>Amount Paid</dt>
+                        <dd>UGX {{ credit.amount_paid|floatformat:0|intcomma }}</dd>
+                    </div>
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Due Date</dt>
+                        <dd><time datetime="{{ credit.due_date|date:'Y-m-d' }}">{{ credit.due_date|date:"M j, Y" }}</time></dd>
+                    </div>
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6ZM17 6l-4 8h8l-4-8Z"/></svg>Remaining Balance</dt>
+                        <dd>UGX {{ credit.balance|floatformat:0|intcomma }}</dd>
+                    </div>
+                    <div>
+                        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>Payment Status</dt>
+                        <dd>
+                            {% if credit.is_cleared or credit.balance <= 0 %}
+                            <span class="credit-status credit-status-paid">Paid</span>
+                            {% elif credit.due_date < today %}
+                            <span class="credit-status credit-status-overdue">Overdue</span>
+                            {% elif credit.amount_paid > 0 %}
+                            <span class="credit-status credit-status-partial">Partially Paid</span>
+                            {% else %}
+                            <span class="credit-status credit-status-pending">Pending</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
 
-        <div class="detail-actions">
-
-            <a href="{% url 'pay_supplier_credit' credit.id %}"
-               class="pay-btn">
-
-                Make Payment
-
-            </a>
-
-        </div>
-
-        {% endif %}
-
+        <section class="edit-card credit-detail-panel credit-progress-card" aria-labelledby="payment-progress-heading">
+            <header class="credit-detail-panel-heading">
+                <div class="credit-detail-panel-title">
+                    <span class="credit-detail-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    </span>
+                    <h2 id="payment-progress-heading">Payment Progress</h2>
+                </div>
+                <strong class="credit-detail-progress-percent">{{ payment_progress|floatformat:2 }}% Paid</strong>
+            </header>
+            <div class="credit-detail-progress-body">
+                <div class="credit-detail-progress-track"
+                     role="progressbar"
+                     aria-label="Payment progress"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="{{ payment_progress|floatformat:2 }}">
+                    <span style="width: {{ payment_progress|floatformat:2 }}%;"></span>
+                </div>
+                <div class="credit-detail-progress-amounts">
+                    <span><strong>UGX {{ credit.amount_paid|floatformat:0|intcomma }}</strong> Paid</span>
+                    <span><strong>UGX {{ credit.balance|floatformat:0|intcomma }}</strong> Remaining</span>
+                </div>
+                <div class="credit-detail-payment-action">
+                    {% if credit.is_cleared or credit.balance <= 0 %}
+                    <span class="credit-detail-paid-full" role="status">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                        Paid in Full
+                    </span>
+                    {% elif credit.balance > 0 %}
+                    <a class="credit-detail-make-payment" href="{% url 'pay_supplier_credit' credit.id %}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/>
+                            <path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/>
+                        </svg>
+                        Make Payment
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
     </div>
 
-</div>
+    <section class="edit-card credit-detail-panel credit-history-card" aria-labelledby="payment-history-heading">
+        <header class="credit-detail-panel-heading">
+            <div class="credit-detail-panel-title">
+                <span class="credit-detail-heading-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>
+                </span>
+                <h2 id="payment-history-heading">Payment History</h2>
+            </div>
+        </header>
+        {% if payments %}
+            <div class="credit-detail-history-table-wrap">
+                <table class="credit-detail-history-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Payment date</th>
+                            <th scope="col">Amount paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                            <tr>
+                                <td><time datetime="{{ payment.payment_date|date:'c' }}">{{ payment.payment_date|date:"d M Y, h:i A" }}</time></td>
+                                <td>UGX {{ payment.amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="credit-detail-history-empty" role="status">
+                <span aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>
+                </span>
+                <div>
+                    <strong>No payment transactions recorded yet.</strong>
+                    <p>Payments recorded from this point forward will appear here.</p>
+                </div>
+            </div>
+        {% endif %}
+    </section>
 
+</main>
 {% endblock %}

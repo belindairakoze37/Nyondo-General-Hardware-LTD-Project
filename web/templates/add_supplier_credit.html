@@ -1,94 +1,156 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}
-    Add Supplier Credit
-{% endblock %}
-
+{% block title %}Add Supplier Credit | NYONDO Hardware System{% endblock %}
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/add_supplier_credit.css' %}">
+    <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/supplier_credit_list.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/add_supplier.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/add_supplier_credit.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
-
-<div class="container">
-
-    <div class="card">
-
-        <h2>Add Supplier Credit</h2>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="message {{ message.tags }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="POST">
-
-            {% csrf_token %}
-
-            {% if form.non_field_errors %}
-                <div class="form-errors">
-                    {% for error in form.non_field_errors %}
-                        <p>{{ error }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-
-            <div class="form-group">
-                <label for="{{ form.supplier.id_for_label }}">Supplier</label>
-                {{ form.supplier }}
-                {% for error in form.supplier.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
+<main class="edit-stock-page supplier-credit-add-page">
+    <header class="edit-hero stock-edit-hero supplier-credit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'stock_dashboard' %}">Home</a>
+            <span aria-hidden="true">›</span>
+            <a href="{% url 'supplier_credit_list' %}">Supplier Credit List</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Add Supplier Credit</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div class="supplier-credit-hero-copy">
+                <p class="edit-eyebrow">SUPPLIER FINANCE</p>
+                <h1>Add <span>Supplier Credit</span></h1>
+                <p class="edit-hero-description">Record a new supplier credit transaction.</p>
             </div>
-
-            <div class="form-group">
-                <label for="{{ form.stock.id_for_label }}">Stock/Product</label>
-                {{ form.stock }}
-                {% for error in form.stock.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
+            <div class="supplier-credit-hero-tools">
+                <span class="supplier-credit-hero-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="5" y="10" width="38" height="28" rx="4"/>
+                        <path d="M5 18h38M11 30h10"/>
+                        <circle cx="35" cy="29" r="3"/>
+                    </svg>
+                </span>
             </div>
+        </div>
+    </header>
 
-            <div class="form-group">
-                <label for="{{ form.amount_owed.id_for_label }}">Amount Owed</label>
-                {{ form.amount_owed }}
-                {% for error in form.amount_owed.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.amount_paid.id_for_label }}">Amount Paid</label>
-                {{ form.amount_paid }}
-                {% for error in form.amount_paid.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.due_date.id_for_label }}">Due Date</label>
-                {{ form.due_date }}
-                {% for error in form.due_date.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            <button type="submit">
-                Save Supplier Credit
-            </button>
-
-        </form>
-
+    {% if messages %}
+    <div class="supplier-form-messages" aria-live="polite">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}" role="alert">{{ message }}</div>
+        {% endfor %}
     </div>
+    {% endif %}
 
-</div>
+    <section class="edit-card supplier-form-card" aria-labelledby="supplier-credit-form-heading">
+        <header class="supplier-form-heading">
+            <span class="supplier-form-heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <rect x="2.5" y="5" width="19" height="14" rx="2"/>
+                    <path d="M2.5 9h19M6 14h4"/>
+                </svg>
+            </span>
+            <div>
+                <h2 id="supplier-credit-form-heading">Supplier Credit Information</h2>
+                <p>Enter the supplier, product, payment and due-date details.</p>
+            </div>
+        </header>
 
+        <div class="supplier-form-body">
+            <form method="POST" class="supplier-credit-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="supplier-form-errors" role="alert">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="supplier-form-grid supplier-credit-fields">
+                    <div class="supplier-form-field{% if form.supplier.errors %} has-error{% endif %}">
+                        <label for="{{ form.supplier.id_for_label }}">Supplier <span aria-hidden="true">*</span></label>
+                        <div class="supplier-input-wrap supplier-credit-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 21V8l9-5 9 5v13"/>
+                                <path d="M7 21v-8h10v8M10 13v8M14 13v8"/>
+                            </svg>
+                            {{ form.supplier }}
+                        </div>
+                        {% for error in form.supplier.errors %}<small class="supplier-field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+
+                    <div class="supplier-form-field{% if form.stock.errors %} has-error{% endif %}">
+                        <label for="{{ form.stock.id_for_label }}">Stock/Product <span aria-hidden="true">*</span></label>
+                        <div class="supplier-input-wrap supplier-credit-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m3 7 9-4 9 4-9 4-9-4Z"/>
+                                <path d="M3 7v10l9 4 9-4V7M12 11v10"/>
+                            </svg>
+                            {{ form.stock }}
+                        </div>
+                        {% for error in form.stock.errors %}<small class="supplier-field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+
+                    <div class="supplier-form-field{% if form.amount_owed.errors %} has-error{% endif %}">
+                        <label for="{{ form.amount_owed.id_for_label }}">Amount Owed <span aria-hidden="true">*</span></label>
+                        <div class="supplier-input-wrap supplier-credit-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="2.5" y="5" width="19" height="14" rx="2"/>
+                                <path d="M2.5 9h19M6 14h4"/>
+                            </svg>
+                            {{ form.amount_owed }}
+                        </div>
+                        {% for error in form.amount_owed.errors %}<small class="supplier-field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+
+                    <div class="supplier-form-field{% if form.amount_paid.errors %} has-error{% endif %}">
+                        <label for="{{ form.amount_paid.id_for_label }}">Amount Paid</label>
+                        <div class="supplier-input-wrap supplier-credit-control">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/>
+                                <path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/>
+                            </svg>
+                            {{ form.amount_paid }}
+                        </div>
+                        <small class="supplier-credit-help">Leave at 0 if no initial payment has been made.</small>
+                        {% for error in form.amount_paid.errors %}<small class="supplier-field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+
+                    <div class="supplier-form-field{% if form.due_date.errors %} has-error{% endif %}">
+                        <label for="{{ form.due_date.id_for_label }}">Due Date <span aria-hidden="true">*</span></label>
+                        <div class="supplier-input-wrap supplier-credit-control supplier-credit-date">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                <path d="M16 3v4M8 3v4M3 10h18"/>
+                            </svg>
+                            {{ form.due_date }}
+                        </div>
+                        {% for error in form.due_date.errors %}<small class="supplier-field-error" role="alert">{{ error }}</small>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="edit-form-actions stock-edit-actions supplier-form-actions supplier-credit-actions">
+                    <a class="edit-cancel" href="{% url 'supplier_credit_list' %}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                        <span>Cancel</span>
+                    </a>
+                    <button class="edit-submit" type="submit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 4h12l3 3v13H4V4h1Z"/>
+                            <path d="M8 4v6h8V4M8 20v-6h8v6"/>
+                        </svg>
+                        <span>Save Supplier Credit</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
 {% endblock %}

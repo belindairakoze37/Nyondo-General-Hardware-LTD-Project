@@ -28,7 +28,16 @@ from web.forms import (
     SupplierCreditPaymentForm,
     SupplierForm,
 )
-from web.models import Customer, Deposit, Payment, Sale, Stock, Supplier, SupplierCredit
+from web.models import (
+    Customer,
+    Deposit,
+    Payment,
+    Sale,
+    Stock,
+    Supplier,
+    SupplierCredit,
+    SupplierCreditPayment,
+)
 from web.services import apply_payment_deltas_to_sales
 
 # Create your views here.
@@ -40,23 +49,68 @@ def index(request):
     
 @login_required
 def stock_list(request):
-    all_stocks = Stock.objects.all()
-    
-    search_query = request.GET.get("q")
+    all_stocks = Stock.objects.select_related("supplier")
+    search_query = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "").strip()
+    low_stock_only = request.GET.get("status") == "low"
 
-    
     if search_query:
-        all_stocks = all_stocks.filter(
-            product_name__icontains=search_query
-        )
+        all_stocks = all_stocks.filter(product_name__icontains=search_query)
 
-    if request.GET.get("status") == "low":
-        all_stocks = all_stocks.filter(
-            quantity__lte=F("minimum_stock_level")
-        )
+    if category:
+        all_stocks = all_stocks.filter(category=category)
+
+    if low_stock_only:
+        all_stocks = all_stocks.filter(quantity__lte=F("minimum_stock_level"))
+
+    stock_metrics = Stock.objects.aggregate(
+        total_items=Count("pk"),
+        total_quantity=Sum("quantity"),
+        total_value=Sum(
+            ExpressionWrapper(
+                F("quantity") * F("unit_cost"),
+                output_field=DecimalField(max_digits=20, decimal_places=2),
+            )
+        ),
+        low_stock_count=Count(
+            "pk",
+            filter=Q(quantity__gt=0, quantity__lte=F("minimum_stock_level")),
+        ),
+    )
+    paginator = Paginator(
+        all_stocks.order_by("-pk"),
+        10,
+    )
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    pagination_parameters = request.GET.copy()
+    pagination_parameters.pop("page", None)
+    pagination_query = pagination_parameters.urlencode()
+
+    low_stock_parameters = pagination_parameters.copy()
+    low_stock_parameters["status"] = "low"
+    low_stock_query = low_stock_parameters.urlencode()
+
+    all_stock_parameters = pagination_parameters.copy()
+    all_stock_parameters.pop("status", None)
+    all_stock_query = all_stock_parameters.urlencode()
 
     context = {
-        "stocks": all_stocks
+        "stocks": page_obj.object_list,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "pagination_query": pagination_query,
+        "search_query": search_query,
+        "selected_category": category,
+        "category_choices": Stock.CATEGORY_CHOICES,
+        "low_stock_only": low_stock_only,
+        "low_stock_query": low_stock_query,
+        "all_stock_query": all_stock_query,
+        "has_filters": bool(search_query or category or low_stock_only),
+        "total_items": stock_metrics["total_items"] or 0,
+        "total_quantity": stock_metrics["total_quantity"] or 0,
+        "total_stock_value": stock_metrics["total_value"] or Decimal("0.00"),
+        "low_stock_count": stock_metrics["low_stock_count"] or 0,
     }
 
     return render(request, "stock_list.html", context)
@@ -93,7 +147,7 @@ def add_stock(request):
                 form.save()
                 messages.success(request, "New product added to stock successfully!")
             
-            return redirect('add_stock')
+            return redirect('stock_list')
         else:
             messages.error(request, "Please correct the errors below.")
     else:
@@ -110,7 +164,7 @@ def edit_stock(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Stock updated successfully")
-            return redirect('edit_stock', pk=stock.pk)
+            return redirect("stock_list")
         messages.error(request, "Please correct the errors below.")
     else:
         form = StockForm(instance=stock)
@@ -119,6 +173,27 @@ def edit_stock(request, pk):
         'stock': stock,
         'form': form
     })
+
+
+def _supplier_credit_payment_status(stock_id):
+    credit_status = SupplierCredit.objects.filter(stock_id=stock_id).aggregate(
+        credit_count=Count("pk"),
+        outstanding_count=Count(
+            "pk",
+            filter=Q(amount_paid__lt=F("amount_owed")),
+        ),
+    )
+    if not credit_status["credit_count"]:
+        return None
+    return credit_status["outstanding_count"] == 0
+
+
+def _sync_stock_payment_status_from_supplier_credits(stock_id):
+    stock = Stock.objects.select_for_update().get(pk=stock_id)
+    payment_status = _supplier_credit_payment_status(stock_id)
+    if payment_status is not None:
+        Stock.objects.filter(pk=stock.pk).update(is_paid=payment_status)
+    return payment_status
 
 
 @login_required
@@ -163,6 +238,12 @@ def stock_details(request, pk):
         Stock.objects.select_related("supplier"),
         pk=pk,
     )
+    supplier_credit_payment_status = _supplier_credit_payment_status(stock.pk)
+    stock_payment_is_paid = (
+        stock.is_paid
+        if supplier_credit_payment_status is None
+        else supplier_credit_payment_status
+    )
 
     status_details = {
         "critical": ("Critical", "critical"),
@@ -182,6 +263,7 @@ def stock_details(request, pk):
 
     context = {
         "stock": stock,
+        "stock_payment_is_paid": stock_payment_is_paid,
         "stock_value": stock.quantity * stock.unit_cost,
         "stock_profit": stock.selling_price - stock.unit_cost,
         "stock_progress_percent": min(
@@ -205,7 +287,7 @@ def stock_details(request, pk):
 
 @login_required
 def supplier_list(request):
-    all_suppliers = Supplier.objects.all()
+    all_suppliers = Supplier.objects.order_by("-pk")
     context = {
         'suppliers':all_suppliers
     }
@@ -275,7 +357,12 @@ def delete_supplier(request,pk):
 @login_required
 def supplier_credit_list(request):
 
-    credits = SupplierCredit.objects.all().order_by('-id')
+    credits = SupplierCredit.objects.select_related(
+        "supplier",
+        "stock",
+    ).order_by("-id")
+    paginator = Paginator(credits, 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
 
     total_credit = SupplierCredit.objects.aggregate(
         total=Sum('amount_owed')
@@ -288,7 +375,10 @@ def supplier_credit_list(request):
     total_balance = total_credit - total_paid
 
     context = {
-        "credits": credits,
+        "credits": page_obj.object_list,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "today": timezone.localdate(),
         "total_credit": total_credit,
         "total_paid": total_paid,
         "total_balance": total_balance,
@@ -303,7 +393,16 @@ def add_supplier_credit(request):
     if request.method == "POST":
         form = SupplierCreditForm(request.POST)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                credit = form.save()
+                if credit.amount_paid > Decimal("0"):
+                    SupplierCreditPayment.objects.create(
+                        supplier_credit=credit,
+                        amount=credit.amount_paid,
+                    )
+                _sync_stock_payment_status_from_supplier_credits(
+                    credit.stock_id
+                )
             messages.success(request, "Supplier credit added successfully")
             return redirect('supplier_credit_list')
         messages.error(request, "Please correct the errors below.")
@@ -320,20 +419,41 @@ def add_supplier_credit(request):
 @login_required
 def pay_supplier_credit(request, credit_id):
 
-    credit = get_object_or_404(
-        SupplierCredit,
-        id=credit_id
-    )
-
     if request.method == "POST":
-        form = SupplierCreditPaymentForm(request.POST, credit=credit)
-        if form.is_valid():
-            credit.amount_paid += form.cleaned_data["payment"]
-            credit.save()
-            messages.success(request, "Supplier credit payment saved successfully")
-            return redirect('supplier_credit_list')
-        messages.error(request, "Please correct the errors below.")
+        with transaction.atomic():
+            credit = get_object_or_404(
+                SupplierCredit.objects.select_for_update(),
+                id=credit_id,
+            )
+            form = SupplierCreditPaymentForm(request.POST, credit=credit)
+            if credit.is_cleared or credit.balance <= Decimal("0"):
+                messages.error(
+                    request,
+                    "This supplier credit has no outstanding balance.",
+                )
+            elif form.is_valid():
+                payment_amount = form.cleaned_data["payment"]
+                credit.amount_paid += payment_amount
+                credit.save(update_fields=["amount_paid", "is_cleared"])
+                SupplierCreditPayment.objects.create(
+                    supplier_credit=credit,
+                    amount=payment_amount,
+                )
+                _sync_stock_payment_status_from_supplier_credits(
+                    credit.stock_id
+                )
+                messages.success(
+                    request,
+                    f"Supplier credit payment of UGX {payment_amount:,.2f} saved successfully.",
+                )
+                return redirect("supplier_credit_list")
+            else:
+                messages.error(request, "Please correct the errors below.")
     else:
+        credit = get_object_or_404(
+            SupplierCredit.objects.select_related("supplier", "stock"),
+            id=credit_id,
+        )
         form = SupplierCreditPaymentForm(credit=credit)
 
     context = {
@@ -341,19 +461,32 @@ def pay_supplier_credit(request, credit_id):
         "form": form
     }
 
-    return render( request, "pay_supplier_credit.html", context)
+    return render(request, "pay_supplier_credit.html", context)
 
 
 @login_required
 def supplier_credit_detail(request, credit_id):
 
     credit = get_object_or_404(
-        SupplierCredit,
+        SupplierCredit.objects.select_related("supplier", "stock"),
         id=credit_id
     )
 
+    payment_progress = Decimal("0.00")
+    if credit.amount_owed > Decimal("0"):
+        payment_progress = min(
+            max(
+                credit.amount_paid / credit.amount_owed * Decimal("100"),
+                Decimal("0"),
+            ),
+            Decimal("100"),
+        )
+
     context = {
-        "credit": credit
+        "credit": credit,
+        "payments": credit.payments.all(),
+        "payment_progress": payment_progress,
+        "today": timezone.localdate(),
     }
 
     return render( request, "supplier_credit_detail.html", context)
@@ -1123,8 +1256,8 @@ def deposit_receipt(request, pk):
     deposit = get_object_or_404(Deposit, pk=pk)
 
     sale = deposit.sale
-    sale_total = sale.final_total or Decimal('0')
-    paid_amount = sale.amount_paid or Decimal('0')
+    sale_total = sale.final_total or Decimal(0)
+    paid_amount = sale.amount_paid or Decimal(0)
 
     balance = sale_total - paid_amount
     context = {

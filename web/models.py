@@ -1,7 +1,9 @@
-from django.db import models
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from decimal import Decimal
+from django.db import models
+
 
 # This model is for tracking  a supplier
 class Supplier(models.Model):
@@ -425,7 +427,24 @@ class SupplierCredit(models.Model):
 
     def __str__(self):
         return f"{self.supplier.name} Credit"
-    
+
+
+class SupplierCreditPayment(models.Model):
+    supplier_credit = models.ForeignKey(
+        SupplierCredit,
+        on_delete=models.CASCADE,
+        related_name="payments",
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-payment_date", "-pk"]
+
+    def __str__(self):
+        return f"UGX {self.amount} payment for {self.supplier_credit}"
+
+
 class Deposit(models.Model):
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE)
     payment = models.OneToOneField(

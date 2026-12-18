@@ -2,162 +2,185 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}
-    Supplier Credit List
-{% endblock %}
-
+{% block title %}Supplier Credit List | NYONDO Hardware System{% endblock %}
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/supplier_credit_list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'css/supplier_credit_list.css' %}?v=3">
 {% endblock %}
 
 {% block content %}
+<main class="edit-stock-page supplier-credit-list-page">
+    <header class="edit-hero stock-edit-hero supplier-credit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'stock_dashboard' %}">Home</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Supplier Credit List</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div class="supplier-credit-hero-copy">
+                <p class="edit-eyebrow">SUPPLIER FINANCE</p>
+                <h1>Supplier <span>Credit List</span></h1>
+                <p class="edit-hero-description">View and manage supplier credit information.</p>
+            </div>
+            <div class="supplier-credit-hero-tools">
+                <div class="edit-form-actions stock-edit-actions supplier-credit-hero-actions">
+                    <a class="edit-submit" href="{% url 'add_supplier_credit' %}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Add Supplier Credit</span>
+                    </a>
+                </div>
+                <span class="supplier-credit-hero-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="5" y="10" width="38" height="28" rx="4"/>
+                        <path d="M5 18h38M11 30h10"/>
+                        <circle cx="35" cy="29" r="3"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+    </header>
 
-<div class="container">
-
-    <div class="page-header">
-
-        <h2>Supplier Credit List</h2>
-
-        <a href="{% url 'add_supplier_credit' %}" class="add-btn">
-            + Add Supplier Credit
-        </a>
-
+    {% if messages %}
+    <div class="credit-list-messages" aria-live="polite">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}" role="status">{{ message }}</div>
+        {% endfor %}
     </div>
+    {% endif %}
 
-    <div class="summary-grid">
+    <section class="credit-summary-grid" aria-label="Supplier credit summary">
+        <article class="credit-summary-card credit-summary-total">
+            <span class="credit-summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M6 14h4"/></svg>
+            </span>
+            <div>
+                <h2>Total Credit</h2>
+                <p>UGX {{ total_credit|floatformat:0|intcomma }}</p>
+            </div>
+        </article>
+        <article class="credit-summary-card credit-summary-paid">
+            <span class="credit-summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/><path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/></svg>
+            </span>
+            <div>
+                <h2>Total Paid</h2>
+                <p>UGX {{ total_paid|floatformat:0|intcomma }}</p>
+            </div>
+        </article>
+        <article class="credit-summary-card credit-summary-balance">
+            <span class="credit-summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6ZM17 6l-4 8h8l-4-8Z"/><path d="M5 21h14"/></svg>
+            </span>
+            <div>
+                <h2>Remaining Balance</h2>
+                <p>UGX {{ total_balance|floatformat:0|intcomma }}</p>
+            </div>
+        </article>
+    </section>
 
-        <div class="summary-card">
-            <h4>Total Credit</h4>
-            <p>UGX {{ total_credit|floatformat:0|intcomma }}</p>
+    <section class="edit-card credit-table-card" aria-labelledby="supplier-credit-table-heading">
+        <header class="credit-table-heading">
+            <div>
+                <h2 id="supplier-credit-table-heading">Supplier Credit Records</h2>
+                <p>Amounts owed, payments, due dates and current balances.</p>
+            </div>
+            <span class="credit-record-count">{{ paginator.count }} record{{ paginator.count|pluralize }}</span>
+        </header>
+
+        <div class="credit-table-scroll" role="region" aria-label="Supplier credit records" tabindex="0">
+            <table class="credit-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Supplier</th>
+                        <th scope="col">Product</th>
+                        <th scope="col">Amount Owed</th>
+                        <th scope="col">Amount Paid</th>
+                        <th scope="col">Balance</th>
+                        <th scope="col">Due Date</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for credit in credits %}
+                    <tr>
+                        <td class="credit-supplier-name">{{ credit.supplier.name }}</td>
+                        <td class="credit-product">
+                            <strong>{{ credit.stock.product_name }}</strong>
+                            {% if credit.stock.description %}
+                            <small>{{ credit.stock.description }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="credit-amount">UGX {{ credit.amount_owed|floatformat:0|intcomma }}</td>
+                        <td class="credit-amount">UGX {{ credit.amount_paid|floatformat:0|intcomma }}</td>
+                        <td class="credit-amount credit-balance">UGX {{ credit.balance|floatformat:0|intcomma }}</td>
+                        <td class="credit-due-date">{{ credit.due_date|date:"M j, Y" }}</td>
+                        <td>
+                            {% if credit.is_cleared %}
+                            <span class="credit-status credit-status-paid">Paid</span>
+                            {% elif credit.due_date < today %}
+                            <span class="credit-status credit-status-overdue">Overdue</span>
+                            {% elif credit.amount_paid > 0 %}
+                            <span class="credit-status credit-status-partial">Partially Paid</span>
+                            {% else %}
+                            <span class="credit-status credit-status-pending">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="credit-actions-cell">
+                            <div class="credit-actions">
+                                <a class="credit-action-view" href="{% url 'supplier_credit_detail' credit.id %}" aria-label="View payment details for {{ credit.supplier.name }}">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View Payment</span>
+                                </a>
+                                {% if not credit.is_cleared %}
+                                <a class="credit-action-pay" href="{% url 'pay_supplier_credit' credit.id %}" aria-label="Pay supplier credit for {{ credit.supplier.name }}">Pay</a>
+                                {% else %}
+                                <span class="credit-action-paid">Paid</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="credit-empty-cell">
+                            <div class="credit-empty-state">
+                                <strong>No supplier credits yet</strong>
+                                <p>New supplier credit entries will appear here.</p>
+                                <a class="credit-empty-add" href="{% url 'add_supplier_credit' %}">Add Supplier Credit</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
 
-        <div class="summary-card">
-            <h4>Total Paid</h4>
-            <p>UGX {{ total_paid|floatformat:0|intcomma }}</p>
-        </div>
-
-        <div class="summary-card">
-            <h4>Remaining Balance</h4>
-            <p>UGX {{ total_balance|floatformat:0|intcomma }}</p>
-        </div>
-
-    </div>
-
-    <div class="table-wrapper">
-
-        <table>
-
-            <thead>
-
-                <tr>
-                    <th>Supplier</th>
-                    <th>Product</th>
-                    <th>Amount Owed</th>
-                    <th>Amount Paid</th>
-                    <th>Balance</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-
-            </thead>
-
-            <tbody>
-
-                {% for credit in credits %}
-
-                <tr>
-
-                    <td>{{ credit.supplier.name }}</td>
-
-                    <td>{{ credit.stock.product_name }}</td>
-
-                    <td>
-                        UGX {{ credit.amount_owed|floatformat:0|intcomma }}
-                    </td>
-
-                    <td>
-                        UGX {{ credit.amount_paid|floatformat:0|intcomma }}
-                    </td>
-
-                    <td>
-                        UGX {{ credit.balance|floatformat:0|intcomma }}
-                    </td>
-
-                    <td>
-                        {{ credit.due_date }}
-                    </td>
-
-                    <td>
-
-                        {% if credit.is_cleared %}
-
-                                <span class="badge cleared">
-                                         Cleared
-                                </span>
-
-                        {% else %}
-
-                            <span class="badge pending">
-                                 Pending
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                    <td>
-                        <div class="action-buttons">
-
-                         <a href="{% url 'supplier_credit_detail' credit.id %}"
-                           class="view-btn">
-
-                             View
-
-                         </a>
-
-                        {% if  not credit.is_cleared %}
-
-                            <a href="{% url 'pay_supplier_credit' credit.id %}"
-                                class="pay-btn">
-
-                                Pay
-
-                            </a>
-                        {% else %}
-
-                            <span class="paid-text">
-                                Fully Paid 
-                            </span>
-
-                        {% endif %}
-
-                        </div>
-
-                    </td>
-
-                </tr>
-
-                {% empty %}
-
-                <tr>
-                    <td colspan="7" class="empty-row">
-                        No supplier credits found
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
+        <footer class="credit-table-footer">
+            <p>
+                {% if paginator.count %}
+                Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ paginator.count }} records
+                {% else %}
+                Showing 0 of 0 records
+                {% endif %}
+            </p>
+            <nav class="credit-pagination" aria-label="Supplier credit pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                {% else %}
+                <span aria-disabled="true">Previous</span>
+                {% endif %}
+                <span class="credit-current-page" aria-current="page">{{ page_obj.number }}</span>
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">Next</a>
+                {% else %}
+                <span aria-disabled="true">Next</span>
+                {% endif %}
+            </nav>
+        </footer>
+    </section>
+</main>
 {% endblock %}

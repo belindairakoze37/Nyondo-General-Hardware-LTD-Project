@@ -2,80 +2,203 @@
 {% load humanize %}
 {% load static %}
 
-{% block title %}
-    Pay Supplier Credit
-{% endblock %}
-
+{% block title %}Pay Supplier Credit | NYONDO Hardware System{% endblock %}
 {% block navs %}{% endblock %}
-
 {% block sidenav %}{% endblock %}
 
-{% block content %}
-
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/pay_supplier_credit.css' %}">
+    <link rel="stylesheet" href="{% static 'css/edit_sale.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/edit_stock.css' %}?v=12">
+    <link rel="stylesheet" href="{% static 'css/supplier_credit_list.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/pay_supplier_credit.css' %}?v=4">
 {% endblock %}
 
-<div class="container">
-
-    <div class="payment-card">
-
-        <h2>Pay Supplier Credit</h2>
-
-        <div class="credit-info">
-
-            <p>
-                <strong>Supplier:</strong>
-                {{ credit.supplier.name }}
-            </p>
-
-            <p>
-                <strong>Product:</strong>
-                {{ credit.stock.product_name }}
-            </p>
-
-            <p>
-                <strong>Amount Owed:</strong>
-                UGX {{ credit.amount_owed|floatformat:0|intcomma }}
-            </p>
-
-            <p>
-                <strong>Amount Paid:</strong>
-                UGX {{ credit.amount_paid|floatformat:0|intcomma }}
-            </p>
-
-            <p>
-                <strong>Balance:</strong>
-                UGX {{ credit.balance|floatformat:0|intcomma }}
-            </p>
-
+{% block content %}
+<main class="edit-stock-page supplier-credit-payment-page">
+    <header class="edit-hero stock-edit-hero supplier-credit-hero">
+        <nav class="edit-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'stock_dashboard' %}">Home</a>
+            <span aria-hidden="true">›</span>
+            <a href="{% url 'supplier_credit_list' %}">Supplier Credit List</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">Pay Supplier Credit</span>
+        </nav>
+        <div class="edit-hero-content">
+            <div class="supplier-credit-hero-copy">
+                <p class="edit-eyebrow">SUPPLIER FINANCE</p>
+                <h1>Pay <span>Supplier Credit</span></h1>
+                <p class="edit-hero-description">Make a payment towards this supplier credit transaction.</p>
+            </div>
+            <div class="supplier-credit-hero-tools">
+                <span class="supplier-credit-hero-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="5" y="10" width="38" height="28" rx="4"/>
+                        <path d="M5 18h38M11 30h10"/>
+                        <circle cx="35" cy="29" r="3"/>
+                    </svg>
+                </span>
+            </div>
         </div>
+    </header>
 
-        <form method="POST">
+    {% if messages %}
+    <div class="edit-messages payment-page-messages" aria-live="polite">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}" role="alert">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
-            {% csrf_token %}
+    <section class="edit-card payment-summary-card" aria-labelledby="payment-summary-heading">
+        <header class="payment-section-header">
+            <span class="payment-section-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 14h8M8 18h6"/></svg>
+            </span>
+            <div>
+                <h2 id="payment-summary-heading">Credit Summary</h2>
+                <p>Review the supplier and outstanding amounts before recording payment.</p>
+            </div>
+            <span class="payment-credit-reference">Credit #{{ credit.id }}</span>
+        </header>
 
-            <div class="form-group">
-
-                <label>Payment Amount</label>
-
-                <input
-                    type="number"
-                    step="0.01"
-                    name="payment"
-                    required
-                >
-
+        <div class="payment-summary-content">
+            <div class="payment-parties">
+                <article class="payment-party">
+                    <span class="payment-party-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M10 13v8M14 13v8"/></svg>
+                    </span>
+                    <div class="payment-party-copy">
+                        <span>Supplier</span>
+                        <strong>{{ credit.supplier.name }}</strong>
+                        {% if credit.supplier.email %}<small>{{ credit.supplier.email }}</small>{% endif %}
+                    </div>
+                </article>
+                <article class="payment-party">
+                    <span class="payment-party-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>
+                    </span>
+                    <div class="payment-party-copy">
+                        <span>Product</span>
+                        <strong>{{ credit.stock.product_name }}</strong>
+                        <small>{{ credit.stock.get_category_display }}</small>
+                    </div>
+                </article>
             </div>
 
-            <button type="submit">
-                Save Payment
-            </button>
+            <div class="payment-financials" aria-label="Credit amounts">
+                <article class="payment-financial-item payment-financial-owed">
+                    <span class="payment-financial-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </span>
+                    <div><span>Amount Owed</span><strong>UGX {{ credit.amount_owed|floatformat:0|intcomma }}</strong></div>
+                </article>
+                <article class="payment-financial-item payment-financial-paid">
+                    <span class="payment-financial-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/><path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/></svg>
+                    </span>
+                    <div><span>Amount Paid</span><strong>UGX {{ credit.amount_paid|floatformat:0|intcomma }}</strong></div>
+                </article>
+                <article class="payment-financial-item payment-financial-balance">
+                    <span class="payment-financial-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6ZM17 6l-4 8h8l-4-8Z"/><path d="M5 21h14"/></svg>
+                    </span>
+                    <div><span>Remaining Balance</span><strong>UGX {{ credit.balance|floatformat:0|intcomma }}</strong></div>
+                </article>
+            </div>
+        </div>
+    </section>
 
+    <section class="edit-card payment-entry-card" aria-labelledby="payment-amount-heading">
+        <header class="payment-section-header">
+            <span class="payment-section-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 7h17a1 1 0 0 1 1 1v11H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14v4"/><path d="M17 13h4v4h-4a2 2 0 0 1 0-4Z"/></svg>
+            </span>
+            <div>
+                <h2 id="payment-amount-heading">Payment Amount</h2>
+                <p>Enter an amount up to the remaining balance.</p>
+            </div>
+        </header>
+
+        {% if credit.is_cleared or credit.balance <= 0 %}
+        <div class="payment-closed-state" role="status">
+            <span class="payment-closed-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+            </span>
+            <div>
+                <strong>This credit is fully paid.</strong>
+                <p>No additional payment can be recorded for this supplier credit.</p>
+            </div>
+        </div>
+        {% else %}
+        <form method="POST"
+              class="supplier-credit-payment-form"
+              data-current-balance="{{ credit.balance }}"
+              data-currency-prefix="UGX">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="payment-form-errors" role="alert">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="payment-form-body">
+                <div class="payment-amount-field{% if form.payment.errors %} has-error{% endif %}">
+                    <label for="{{ form.payment.id_for_label }}">Enter Payment Amount <span aria-hidden="true">*</span></label>
+                    <div class="payment-input-shell">
+                        <span class="payment-currency-prefix">UGX</span>
+                        {{ form.payment }}
+                        <span class="payment-amount-decoration" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"/></svg>
+                        </span>
+                    </div>
+                    <small id="payment-amount-help" class="payment-field-help">
+                        Maximum payment: UGX {{ credit.balance|floatformat:2|intcomma }}
+                    </small>
+                    <div id="payment-amount-error" class="payment-field-error" role="alert" aria-live="polite">
+                        {% for error in form.payment.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                </div>
+
+                <section class="payment-preview" aria-labelledby="payment-preview-heading">
+                    <header>
+                        <span class="payment-preview-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h17M8 15l4-4 3 3 5-7"/></svg>
+                        </span>
+                        <div>
+                            <h3 id="payment-preview-heading">Payment Preview</h3>
+                            <p data-preview-description>Enter an amount to preview your updated balance.</p>
+                        </div>
+                    </header>
+                    <dl class="payment-preview-values">
+                        <div>
+                            <dt>Current Balance</dt>
+                            <dd data-preview-current>UGX {{ credit.balance|floatformat:2|intcomma }}</dd>
+                        </div>
+                        <div>
+                            <dt>Payment Amount</dt>
+                            <dd data-preview-payment>UGX 0.00</dd>
+                        </div>
+                        <div class="payment-preview-new-balance">
+                            <dt>New Remaining Balance</dt>
+                            <dd data-preview-new>UGX {{ credit.balance|floatformat:2|intcomma }}</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div class="payment-form-actions">
+                <button class="payment-save-button" type="submit" data-payment-submit>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="2.5" y="5" width="19" height="14" rx="2"/>
+                        <path d="M2.5 9h19M6 14h4"/>
+                    </svg>
+                    <span data-payment-submit-label>Save Payment</span>
+                </button>
+            </div>
         </form>
-
-    </div>
-
-</div>
-
+        {% endif %}
+    </section>
+</main>
+<script src="{% static 'js/pay_supplier_credit.js' %}?v=1" defer></script>
 {% endblock %}

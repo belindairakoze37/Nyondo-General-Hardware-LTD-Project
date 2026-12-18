@@ -1,162 +1,102 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+.supplier-credit-add-page {
+    gap: 22px;
 }
 
-body {
-    background: #f5f7fa;
-    font-family: Arial, sans-serif;
-    color: #333;
-}
-
-.container {
+.supplier-credit-add-page .supplier-form-card {
     width: 100%;
-    max-width: 650px;
-    margin: 40px auto;
-    padding: 20px;
+    max-width: 900px;
+    align-self: center;
 }
 
-.card {
-    background: #fff;
-    padding: 35px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    border-top: 5px solid #1a73e8;
+.supplier-credit-add-page .supplier-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 19px;
 }
 
-.card h2 {
-    margin-bottom: 25px;
-    color: #1a3a5f;
-    font-size: 28px;
-    font-weight: 600;
-    text-align: center;
-}
-
-form {
+.supplier-credit-add-page .supplier-form-field {
     width: 100%;
 }
 
-.form-group {
-    margin-bottom: 20px;
-}
-
-.form-group label {
+.supplier-credit-add-page .supplier-credit-control select {
     display: block;
-    margin-bottom: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #444;
-}
-
-.form-group input,
-.form-group select {
     width: 100%;
-    padding: 12px 14px;
-    border: 1px solid #ccd3db;
-    border-radius: 6px;
-    font-size: 15px;
-    background: #fff;
-    transition: 0.3s ease;
-}
-
-.form-group input:focus,
-.form-group select:focus {
+    min-height: 50px;
+    padding: 12px 40px 12px 44px;
+    border: 1px solid #dce3f0;
+    border-radius: 10px;
     outline: none;
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+    background-color: #f8fafc;
+    color: #14213d;
+    font: 400 15px Inter, Arial, sans-serif;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
 }
 
-button[type="submit"] {
-    width: 100%;
-    padding: 14px;
-    background: #1a73e8;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: 0.3s ease;
-    margin-top: 10px;
+.supplier-credit-add-page .supplier-credit-control select:focus {
+    border-color: #f59e0b;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(252, 211, 77, .55);
 }
 
-button[type="submit"]:hover {
-    background: #155ab6;
+.supplier-credit-add-page .supplier-credit-control select:invalid {
+    color: #64748b;
 }
 
-@media (max-width: 768px) {
+.supplier-credit-add-page .supplier-form-field.has-error select {
+    border-color: #dc3545;
+}
 
-    .container {
-        padding: 15px;
+.supplier-credit-add-page .supplier-form-field.has-error select:focus {
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, .16);
+}
+
+.supplier-credit-add-page .supplier-credit-control input[type="date"] {
+    min-height: 50px;
+}
+
+.supplier-credit-help {
+    display: block;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.supplier-credit-add-page .supplier-credit-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.supplier-credit-add-page :focus-visible {
+    outline: 3px solid #fcd34d;
+    outline-offset: 3px;
+}
+
+body:has(.supplier-credit-add-page) .sidebar .nav-links li.active a {
+    background: linear-gradient(90deg, #fcd34d, #f59e0b);
+    color: #0f1b33;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, .24);
+}
+
+body:has(.supplier-credit-add-page) .sidebar .nav-links li.active a .sidebar-icon {
+    color: #0f1b33;
+}
+
+@media (max-width: 900px) {
+    .supplier-credit-add-page .supplier-form-card {
+        max-width: none;
     }
 
-    .card {
-        padding: 25px;
-    }
-
-    .card h2 {
-        font-size: 22px;
-    }
-
-    .form-group input,
-    .form-group select {
-        padding: 10px 12px;
-        font-size: 14px;
-    }
-
-    button[type="submit"] {
-        padding: 12px;
-        font-size: 14px;
+    .supplier-credit-add-page .supplier-form-grid {
+        gap: 17px;
     }
 }
 
-.field-error {
-    display: block !important;
-    color: #dc3545 !important;
-    font-size: 0.875rem !important;
-    margin-top: 4px !important;
-    font-weight: 500 !important;
-}
+@media (max-width: 600px) {
+    .supplier-credit-add-page {
+        gap: 16px;
+    }
 
-.form-errors {
-    background-color: #f8d7da;
-    color: #721c24;
-    border: 1px solid #f5c6cb;
-    border-radius: 4px;
-    padding: 12px;
-    margin-bottom: 16px;
-}
-
-.form-errors p {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 500;
-}
-
-.has-error input,
-.has-error select,
-.has-error textarea {
-    border-color: #dc3545 !important;
-    background-color: #fff5f5;
-}
-
-.message {
-    padding: 12px;
-    border-radius: 4px;
-    margin-bottom: 16px;
-    font-weight: 500;
-    font-size: 0.95rem;
-}
-
-.message.success {
-    background-color: #d4edda;
-    color: #155724;
-    border: 1px solid #c3e6cb;
-}
-
-.message.error {
-    background-color: #f8d7da;
-    color: #721c24;
-    border: 1px solid #f5c6cb;
+    .supplier-credit-add-page .supplier-credit-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
