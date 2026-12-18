@@ -118,5 +118,24 @@
             color: white;
         }
 
-        
+        .sidebar-icon {
+            width: 22px !important;
+            height: 22px !important;
+            min-width: 22px;
+            flex: 0 0 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .sidebar-logo-icon {
+            width: 32px !important;
+            height: 32px !important;
+            min-width: 32px;
+            flex-basis: 32px;
+            color: #ffd700;
+        }
+
         

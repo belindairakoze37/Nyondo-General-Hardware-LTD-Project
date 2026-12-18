@@ -16,3 +16,21 @@ body .sidebar .bottom a,
 body .dashboard-sidebar nav a {
   font-size: 15px !important;
 }
+
+body .sidebar .sidebar-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body .sidebar .sidebar-logo-icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  color: #ffd700;
+}
